@@ -22,8 +22,8 @@
   let speakTimer = null;
 
   localStorage.removeItem('xg_avatar');
-  function setState(state, text) { stage.dataset.state = state; if (text) statusText.textContent = text; }
-  function setEmotion(text) { if (Voice) stage.dataset.emotion = Voice.emotionOf(text); }
+  function setState(state, text) { if(stage) stage.dataset.state = state; document.body.dataset.state = state; if (text) statusText.textContent = text; }
+  function setEmotion(text) { if (Voice && stage) stage.dataset.emotion = Voice.emotionOf(text); }
 
   function save() {
     localStorage.setItem('xg_mode', mode);
