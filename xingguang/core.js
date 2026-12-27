@@ -71,7 +71,7 @@
   }
 
   function exportMemory(memory, mode) {
-    return JSON.stringify({ app: 'xingguang', version: '0.5', exportedAt: new Date().toISOString(), mode: mode || '普通', memory: memory || {} }, null, 2);
+    return JSON.stringify({ app: 'xingguang', version: '0.7', exportedAt: new Date().toISOString(), mode: mode || '普通', memory: memory || {} }, null, 2);
   }
 
   function importMemory(text) {
@@ -90,9 +90,10 @@
 
   function skillAnswer(q) {
     const skills = (typeof XingguangSkills !== 'undefined' && XingguangSkills) || [];
-    let best = null;
-    for (const e of skills) {
-      if (e.k && q.includes(e.k) && (!best || e.k.length > best.k.length)) best = e;
+    let best = skills.find(e => e.q === q) || null;
+    if (!best) for (const e of skills) {
+      const key = e.k && e.k.replace(/^导购/, '');
+      if (key && q.includes(key) && (!best || key.length > best.k.replace(/^导购/, '').length)) best = e;
     }
     return best ? { text: best.a, topic: best.s || '技能' } : null;
   }

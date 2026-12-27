@@ -82,9 +82,21 @@
     setState('thinking', '星光思考中…');
     const typing = add('', 'her typing', false);
     typing.innerHTML = '<i></i><i></i><i></i>';
-    setTimeout(() => {
+    setTimeout(async () => {
+      let r = null;
+      try {
+        if (window.XingguangCrawl && XingguangCrawl.isCrawlIntent(text)) {
+          const c = await XingguangCrawl.fetchPage(text, { maxChars: mode === '普通' ? 500 : 900 });
+          r = { text: c.answer, topic: '爬取' };
+        } else if (window.XingguangOnlineSearch && XingguangOnlineSearch.classifyIntent(text).needsOnline
+            && /联网|搜|查一下|最新|新闻|价格|多少钱|教程|对比|哪个好/.test(text)) {
+          const s = await XingguangOnlineSearch.search(text, { mode, authorized: mode === '无限',
+            localFallback: q => Core.answer(q, { memory, mode, topic }).text });
+          r = { text: s.answer, topic: '联网查找' };
+        }
+      } catch (e) { r = null; }
+      if (!r) r = Core.answer(text, { memory, mode, topic });
       typing.remove();
-      const r = Core.answer(text, { memory, mode, topic });
       topic = r.topic || topic;
       save();
       add(r.text, 'her');
@@ -155,7 +167,7 @@
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-memory-v0.6.1.json';
+    a.download = 'xingguang-memory-v0.7.0.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('记忆已导出，共 ' + Object.keys(memory).length + ' 条。', 'her');

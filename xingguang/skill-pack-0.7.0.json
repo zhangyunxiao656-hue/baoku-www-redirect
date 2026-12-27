@@ -1,0 +1,17 @@
+{
+  "name": "xingguang-skill-pack",
+  "version": "0.7.0",
+  "note": "v0.7核心合并：对话+T5客服+各类库104+联网查找+爬取胶囊；原图形象保留其他形象删；核心记忆不覆盖",
+  "skills_count": 284,
+  "learn_all": 104,
+  "t5": 50,
+  "capsules": [
+    "dialogue",
+    "customer-service",
+    "learn-all",
+    "online-search",
+    "crawl"
+  ],
+  "hive_bytes": 104427,
+  "hive_sha256": "af0baf9218f03f68d79e0516aaab151bdf60ee56f03058b80579510c69663fff"
+}
