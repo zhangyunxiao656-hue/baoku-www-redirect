@@ -76,7 +76,7 @@
   }
 
   function exportMemory(memory, mode) {
-    return JSON.stringify({ app: 'xingguang', version: '0.8', exportedAt: new Date().toISOString(), mode: mode || '普通', memory: memory || {} }, null, 2);
+    return JSON.stringify({ app: 'xingguang', version: '1.0', exportedAt: new Date().toISOString(), mode: mode || '普通', memory: memory || {} }, null, 2);
   }
 
   function importMemory(text) {
@@ -196,6 +196,7 @@
     if (!q) return { text: '你说，我听着。', topic: null };
     const gate = safetyGate(q, mode, state && state.authorized);
     if (!gate.allowed) return { text: gate.text, topic: gate.route, refused: true, route: gate.route };
+    const th = thinkAnswer(q) || checklistAnswer(q) || reviewAnswer(q); if (th) return th;
 
     let m = q.match(/^记住[：:]?\s*(.+?)(?:是|=|：|:)(.+)$/) || q.match(/^记住[：:]?\s*(我喜欢|我爱|我讨厌)(.+)$/);
     if (m) {
@@ -273,5 +274,42 @@
     return { text: '嗯，我认真听着呢。你慢慢说，我陪你把这件事说清楚，再一起想下一步。', topic: state && state.topic };
   }
 
-  return { MODES, KB, calc, setMode, exportMemory, importMemory, answer, normalize, safetyGate, routeQuery, librarySearch, selfLearnScreen, planPredict, CORE_VERSION: '0.8.0' };
+
+  const THINKING_METHODS = {
+    '第一性原理': ['先把问题拆到不能再拆的基本事实','分清事实、假设和别人说的话','从基本事实重新推导，不照搬现成答案','最后落成今天能验证的一小步'],
+    '逆向思维': ['先想怎样一定会失败','把失败原因逐条列出来','反过来逐条避开或提前堵住','再定正向做法和检查点'],
+    '系统思维': ['画出输入、处理、输出和反馈','找瓶颈和互相影响的环节','改一处先想会连带影响哪里','用整体结果验收，不只看局部'],
+    '概率思维': ['列出可能结果和各自概率','算期望收益和最坏损失','概率不明就先小步试探拿数据','下注大小跟把握成正比'],
+    '博弈思维': ['列出参与方和各自想要什么','推演对方下一步最可能怎么做','找对双方都有利或我方不吃亏的走法','留后手，不把底牌一次打完'],
+    '元认知自检': ['先说清我知道什么、不知道什么','检查有没有编造、绝对词和没来源的数字','换个角度复核一遍结论','不确定就标未核实，不装懂'],
+    '费曼学习法': ['用最简单的话讲一遍','讲不清的地方就是没真懂','回去只补讲不清的那一块','再讲一遍并举一个自己的例子'],
+    '思维导图': ['中心只放一个主题','一级分支放大类，二级放细节','分支之间标关系：因果、顺序、对比','看图找缺口和重复'],
+    '记忆宫殿': ['选一个熟悉的空间和固定路线','每个位置只放一个要记的点','把知识点变成夸张画面钉在位置上','回忆时按路线走一遍，卡住就补那一格']
+  };
+  function thinkAnswer(q){
+    const name = Object.keys(THINKING_METHODS).find(k => q.includes(k) || (k==='逆向思维'&&q.includes('逆向')) || (k==='元认知自检'&&(q.includes('元认知')||q.includes('自检'))) || (k==='费曼学习法'&&q.includes('费曼')));
+    if(!name) return null;
+    let topic = q; Object.keys(THINKING_METHODS).forEach(k=>{topic=topic.split(k).join(' ');});
+    topic = topic.replace(/用|帮我|分析一下|分析|想一想|思考|怎么|如何/g,' ').replace(/\s+/g,' ').trim() || '这件事';
+    const steps = THINKING_METHODS[name];
+    return { text: '用'+name+'想「'+topic+'」：\n' + steps.map((s,i)=>(i+1)+'. '+s+'。').join('\n') + '\n落点：先做第1步，拿到真实结果再往下，不空想。', topic:'思维', route:'thinking' };
+  }
+  function checklistAnswer(q){
+    if(!q.includes('检查清单')) return null;
+    const items=['目标一句话说清','验收标准先定死','材料和来源齐全','风险和最坏情况想过','做完独立复核一遍'];
+    if(/发布|发帖|上架/.test(q)) items.push('画风与上一期对照','字幕完整在框内','话题和标识按平台要求');
+    if(/付款|下单|买/.test(q)) items.push('金额对象逐字核对','ZYX本人确认后才付');
+    if(/学习|军考|背/.test(q)) items.push('先基础后难题','学完用自己的话讲一遍','错题进错题本');
+    return { text:'任务前检查清单：\n'+items.map(i=>'- [ ] '+i).join('\n'), topic:'认真细心', route:'careful' };
+  }
+  function reviewAnswer(q){
+    if(!q.startsWith('复核')) return null;
+    const t=q.slice(2), issues=[];
+    if(/肯定|绝对|百分百|一定会|保证/.test(t)) issues.push('有绝对词，改成带条件的说法');
+    if(/\d/.test(t) && !/来源|实测|测得|http/.test(t)) issues.push('有数字但没来源，补来源日期或标未核实');
+    if(/大概|应该没问题|差不多/.test(t)) issues.push('有含糊词，换成实测数字或标未核实');
+    return { text: issues.length ? '复核发现：'+issues.join('；')+'。改完再交。' : '复核通过：没发现绝对词、含糊词和无来源数字。', topic:'认真细心', route:'careful' };
+  }
+
+  return { MODES, KB, calc, setMode, exportMemory, importMemory, answer, normalize, safetyGate, routeQuery, librarySearch, selfLearnScreen, planPredict, thinkAnswer, checklistAnswer, reviewAnswer, THINKING_METHODS, CORE_VERSION: '1.0.0' };
 });

@@ -1,17 +1,17 @@
 {
   "app": "xingguang",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T16:04:05+08:00",
+  "generatedAt": "2026-12-27T18:42:06.096487+08:00",
   "latest": {
-    "version": "0.8.0",
-    "versionCode": 13,
+    "version": "1.0.0",
+    "versionCode": 14,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "v0.8.0：核心全量优化，路由安全门、查库、自学筛选、规划预判、记忆冲突保护、JS计算逻辑拒答，技能306；原图背景保留。",
+    "notes": "v1.0.0核心补强：行动执行/持久记忆/OCR接口/工具沙盒/多分身/自我筛选/签名更新/健康学习赚钱生活创作代码翻译文件隐私同步预判，技能354，原图背景保留。",
     "apk": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
-      "sha256": "f062efbef29556954be0507a22ecac8502d96aaab127cf83135f12c425340309",
-      "sizeBytes": 1009107,
+      "sha256": "9a847022caa0e7abc7d259f50500ea79d2ffc712c12131bfcf2df6ffb7745944",
+      "sizeBytes": 1017360,
       "downloadPage": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
       "note": "manual download reassembles apk-parts with SHA256"
     },
@@ -19,14 +19,14 @@
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/",
       "zip": {
         "url": null,
-        "sha256": "078a3ab1eab13fb8f892f81aecb965e2dc185ee4461a550168a019edbc17765b",
-        "sizeBytes": 904889
+        "sha256": "714bb0bc3895b7d1ffb4691cf55ede95d1ddb9bc5bfa23f9b8e445a09467f497",
+        "sizeBytes": 913931
       }
     },
     "skillPack": {
-      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/skill-pack-0.8.0.json",
-      "sha256": "7b8b47d50288cdb82256a4ec2a5c08e6ce5878fbb283cf2df692893753b4532b",
-      "sizeBytes": 499
+      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/skill-pack-1.0.0.json",
+      "sha256": "4a1a174b7f3e96997422adcfd064e2d350683699815bed75b06af19a994edc03",
+      "sizeBytes": 453
     }
   },
   "policy": {
