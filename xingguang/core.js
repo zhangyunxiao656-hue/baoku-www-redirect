@@ -71,7 +71,7 @@
   }
 
   function exportMemory(memory, mode) {
-    return JSON.stringify({ app: 'xingguang', version: '0.5', exportedAt: new Date().toISOString(), mode: mode || '普通', memory: memory || {} }, null, 2);
+    return JSON.stringify({ app: 'xingguang', version: '0.5.1', exportedAt: new Date().toISOString(), mode: mode || '普通', memory: memory || {} }, null, 2);
   }
 
   function importMemory(text) {

@@ -1,17 +1,17 @@
 {
   "app": "xingguang",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T15:44:56+08:00",
+  "generatedAt": "2026-12-27T15:50:13+08:00",
   "latest": {
-    "version": "0.5.0",
-    "versionCode": 6,
+    "version": "0.5.1",
+    "versionCode": 7,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "v0.5：3D立体星光（分层视差/拖动转视角/呼吸眨眼/说话律动/星尘粒子）+形象模式切换（3D少女/灵动小星星/Q版/极简低耗，低端自动降级）+语音控制聊天（点按/按住说话、中文识别自动发送、TTS朗读、语音命令）。",
+    "notes": "v0.5.1：灵动小星星审美重做（圆润胖星星/渐变金黄/柔和高光/大眼睛腮红微笑/粉蝴蝶结/小手小脚/星尘拖尾/浮动摇摆说话律动）+Q版蝴蝶结与3D审美复查。",
     "apk": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
-      "sha256": "e724c1c7db0755575c529a03bfbb7ebdad9fb9e04855dcf4276a826b91b0dcb8",
-      "sizeBytes": 865617,
+      "sha256": "a87acfe63855e66f51a4d1eea219aaf82f7c87ddc15f51c4d8e31f5ee269f4d4",
+      "sizeBytes": 869713,
       "downloadPage": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
       "note": "manual download reassembles apk-parts with SHA256"
     },
@@ -19,26 +19,26 @@
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/",
       "zip": {
         "url": null,
-        "sha256": "87e54a4a165f2d17097b6e23e9b28862f07703ffa92f1f36248a0fc7f1d94015",
-        "sizeBytes": 763033
+        "sha256": "1a08e2695a365ef076335d1c159b507d453e29b5bb54e92b5adc4c89b1830ad0",
+        "sizeBytes": 765315
       }
     },
     "skillPack": {
-      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/skill-pack-0.5.0.json",
+      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/skill-pack-0.5.1.json",
       "sha256": "745924585115c774bd9a63b8044f1502818fa0334742399852e04c396eebbcdb",
       "sizeBytes": 77977
     }
   },
   "rollback": {
-    "version": "0.4.0",
-    "versionCode": 5,
+    "version": "0.5.0",
+    "versionCode": 6,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "异常回滚v0.4，记忆保留本机。",
+    "notes": "异常回滚v0.5，记忆保留本机。",
     "apk": {
       "url": null,
-      "sha256": "682d945dc6b81e072d982e0b7654c2e5add663cb6f3c492bfa9763cf355489b2",
-      "sizeBytes": 857364
+      "sha256": "e724c1c7db0755575c529a03bfbb7ebdad9fb9e04855dcf4276a826b91b0dcb8",
+      "sizeBytes": 865617
     }
   },
   "policy": {

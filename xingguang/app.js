@@ -217,7 +217,7 @@
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-memory-v0.5.json';
+    a.download = 'xingguang-memory-v0.5.1.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('记忆已导出，共 ' + Object.keys(memory).length + ' 条。', 'her');
@@ -363,5 +363,5 @@
 
   paintMode(); paintVoice();
   if (history.length) history.slice(-30).forEach(h => add(h.text, h.who, false));
-  else add('ZYX，我是星光 v0.5，3D 立体陪你。点“说话”就能语音聊天，我会朗读回复；也能打字。试试说：记住我的目标是赚钱涨粉，或者算十二乘八加五。', 'her');
+  else add('ZYX，我是星光 v0.5.1，3D 立体陪你。点“说话”就能语音聊天，我会朗读回复；也能打字。试试说：记住我的目标是赚钱涨粉，或者算十二乘八加五。', 'her');
 })();

@@ -16,7 +16,7 @@
 <body>
 <main class="wrap">
   <header class="top">
-    <div class="title"><h1>星光</h1><div class="sub">3D 立体 · 语音聊天 · 离线核心 · v0.5</div></div>
+    <div class="title"><h1>星光</h1><div class="sub">3D 立体 · 语音聊天 · 离线核心 · v0.5.1</div></div>
     <button id="installBtn" class="small hidden" aria-label="安装星光">安装</button>
   </header>
   <section class="stage" id="stage" data-state="idle" data-emotion="idle" aria-label="动态立体星光，可拖动转视角">
@@ -31,15 +31,87 @@
       <div class="shine"></div>
       <div class="mouthBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div class="layer layerFront"></div>
-      <span class="qBow"><i></i></span>
+      <span class="qBow"><svg viewBox="0 0 80 52"><path d="M38 24 Q14 2 6 16 Q0 30 18 36 Q30 40 40 30Z" fill="#ff8fc0" stroke="#ffd6e8" stroke-width="2.5"/><path d="M42 24 Q66 2 74 16 Q80 30 62 36 Q50 40 40 30Z" fill="#ff7ab8" stroke="#ffd6e8" stroke-width="2.5"/><path d="M36 34 Q32 46 24 50 Q36 52 40 40Z" fill="#ff9ec7"/><path d="M44 34 Q48 46 56 50 Q44 52 40 40Z" fill="#ff9ec7"/><circle cx="40" cy="27" r="8" fill="#ffd166" stroke="#fff3c4" stroke-width="2.5"/><path d="M40 22 l1.6 3.4 3.7.4 -2.8 2.5.8 3.6 -3.3 -1.9 -3.3 1.9.8 -3.6 -2.8 -2.5 3.7 -.4z" fill="#fff8d6"/></svg></span>
     </div>
     <div class="starAvatar" id="starAvatar" aria-hidden="true">
-      <svg viewBox="0 0 200 200"><defs><linearGradient id="starG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".55" stop-color="#ffd166"/><stop offset="1" stop-color="#ff9e5e"/></linearGradient></defs>
-      <path d="M100 8 L124 72 L192 74 L138 116 L157 184 L100 146 L43 184 L62 116 L8 74 L76 72 Z" fill="url(#starG)" stroke="#fff3c4" stroke-width="4" stroke-linejoin="round"/>
-      <circle cx="82" cy="98" r="7" fill="#4a2c14"/><circle cx="118" cy="98" r="7" fill="#4a2c14"/>
-      <circle cx="84.5" cy="95.5" r="2.4" fill="#fff"/><circle cx="120.5" cy="95.5" r="2.4" fill="#fff"/>
-      <path d="M88 118 Q100 129 112 118" fill="none" stroke="#4a2c14" stroke-width="5" stroke-linecap="round"/>
-      <ellipse cx="66" cy="114" rx="11" ry="7" fill="#ff9ec7" opacity=".75"/><ellipse cx="134" cy="114" rx="11" ry="7" fill="#ff9ec7" opacity=".75"/>
+      <svg viewBox="0 0 260 250" role="img" aria-label="灵动小星星">
+        <defs>
+          <radialGradient id="starBody" cx="38%" cy="28%" r="82%">
+            <stop offset="0%" stop-color="#fff8d6"/><stop offset="34%" stop-color="#ffe89a"/>
+            <stop offset="68%" stop-color="#ffd166"/><stop offset="100%" stop-color="#ffab4a"/>
+          </radialGradient>
+          <linearGradient id="starEdge" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff3c4"/><stop offset="100%" stop-color="#ff9e45"/>
+          </linearGradient>
+          <radialGradient id="starBelly" cx="50%" cy="38%" r="65%">
+            <stop offset="0%" stop-color="#fffdf0" stop-opacity=".95"/><stop offset="100%" stop-color="#fff3c4" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="bowG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffc2dd"/><stop offset="55%" stop-color="#ff7ab8"/><stop offset="100%" stop-color="#e7549b"/>
+          </linearGradient>
+          <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <g class="starTrail">
+          <circle cx="52" cy="206" r="4.5"/><circle cx="76" cy="220" r="3.4"/><circle cx="104" cy="228" r="2.6"/>
+          <circle cx="208" cy="206" r="4"/><circle cx="184" cy="220" r="3"/><circle cx="156" cy="228" r="2.4"/>
+          <path d="M38 178 q6 14 18 24" fill="none"/><path d="M222 178 q-6 14 -18 24" fill="none"/>
+        </g>
+        <g class="starSparkles">
+          <path class="sp sp1" d="M34 58 l3.5 9 9 3.5 -9 3.5 -3.5 9 -3.5 -9 -9 -3.5 9 -3.5z"/>
+          <path class="sp sp2" d="M224 44 l2.8 7.4 7.4 2.8 -7.4 2.8 -2.8 7.4 -2.8 -7.4 -7.4 -2.8 7.4 -2.8z"/>
+          <path class="sp sp3" d="M236 122 l2.2 5.8 5.8 2.2 -5.8 2.2 -2.2 5.8 -2.2 -5.8 -5.8 -2.2 5.8 -2.2z"/>
+          <circle class="sp sp4" cx="24" cy="122" r="3.2"/><circle class="sp sp5" cx="202" cy="24" r="2.6"/>
+        </g>
+        <ellipse class="starShadow" cx="130" cy="232" rx="58" ry="9"/>
+        <g class="starWhole">
+          <g class="starArm armL"><path d="M58 132 q-26 4 -32 24 q-3 12 9 13 q16 1 30 -18z"/></g>
+          <g class="starArm armR"><path d="M202 124 q26 -8 34 -28 q5 -12 -7 -14 q-16 -2 -34 22z"/></g>
+          <g class="starFoot footL"><path d="M92 196 q-2 8 -4 12" fill="none" stroke="#ff9e45" stroke-width="9" stroke-linecap="round"/><ellipse cx="86" cy="212" rx="20" ry="10.5"/><path d="M70 210 q18 -9 36 0" fill="none"/></g>
+          <g class="starFoot footR"><path d="M168 196 q2 8 4 12" fill="none" stroke="#ff9e45" stroke-width="9" stroke-linecap="round"/><ellipse cx="174" cy="212" rx="20" ry="10.5"/><path d="M154 210 q18 -9 36 0" fill="none"/></g>
+          <path class="starShape" filter="url(#softGlow)" d="M130 22
+            Q140 58 158 76 Q190 72 218 84 Q196 108 184 128
+            Q196 158 202 192 Q172 180 146 166 Q130 176 114 166
+            Q88 180 58 192 Q64 158 76 128 Q64 108 42 84
+            Q70 72 102 76 Q120 58 130 22 Z"
+            fill="url(#starBody)" stroke="url(#starEdge)" stroke-width="13" stroke-linejoin="round"/>
+          <ellipse cx="130" cy="132" rx="56" ry="50" fill="url(#starBelly)"/>
+          <ellipse class="starShine" cx="92" cy="66" rx="22" ry="10" transform="rotate(-24 96 74)"/>
+          <g class="starBow">
+            <path d="M168 40 q-24 -18 -34 -4 q-9 13 8 22 q14 7 28 -4z" fill="url(#bowG)"/>
+            <path d="M174 40 q20 -22 32 -10 q11 11 -4 22 q-13 9 -30 0z" fill="url(#bowG)"/>
+            <path d="M166 52 q-6 16 -16 20 q12 6 20 -6z" fill="#ff8fc0"/>
+            <path d="M178 52 q8 15 18 18 q-13 7 -21 -5z" fill="#ff8fc0"/>
+            <circle cx="171" cy="46" r="9" fill="#ffd166" stroke="#fff3c4" stroke-width="3"/>
+            <path d="M171 40 l1.8 4 4.2.4 -3.2 2.8 1 4.1 -3.8 -2.2 -3.8 2.2 1 -4.1 -3.2 -2.8 4.2 -.4z" fill="#fff8d6"/>
+          </g>
+          <g class="starFace">
+            <path class="brow" d="M82 96 q12 -8 24 -2"/><path class="brow" d="M154 94 q12 -6 24 2"/>
+            <g class="starEye eyeLeft">
+              <ellipse cx="98" cy="118" rx="13" ry="17" fill="#3a2415"/>
+              <ellipse cx="98" cy="124" rx="9" ry="11" fill="#6b3a1e"/>
+              <circle cx="93" cy="111" r="5" fill="#fff"/><circle cx="103" cy="121" r="2.6" fill="#fff" opacity=".95"/>
+              <path class="lash" d="M86 106 q-6 -5 -11 -4"/><path class="lash" d="M89 102 q-4 -7 -9 -8"/>
+            </g>
+            <g class="starEye eyeRight">
+              <ellipse cx="162" cy="118" rx="13" ry="17" fill="#3a2415"/>
+              <ellipse cx="162" cy="124" rx="9" ry="11" fill="#6b3a1e"/>
+              <circle cx="157" cy="111" r="5" fill="#fff"/><circle cx="167" cy="121" r="2.6" fill="#fff" opacity=".95"/>
+              <path class="lash" d="M174 106 q6 -5 11 -4"/><path class="lash" d="M171 102 q4 -7 9 -8"/>
+            </g>
+            <ellipse class="cheek" cx="76" cy="140" rx="16" ry="9"/>
+            <ellipse class="cheek" cx="184" cy="140" rx="16" ry="9"/>
+            <path class="cheekLine" d="M66 136 l7 5 M74 134 l7 6 M86 134 l6 6"/>
+            <path class="cheekLine" d="M174 140 l7 -6 M183 140 l7 -6 M192 141 l6 -5"/>
+            <path class="starNose" d="M126 134 q4 3 8 0"/>
+            <g class="starMouth">
+              <path d="M112 146 q18 20 36 0 q-3 20 -18 20 q-15 0 -18 -20z" fill="#8a3b2e"/>
+              <path d="M120 160 q10 -7 20 0 q-3 7 -10 7 q-7 0 -10 -7z" fill="#ff9ec7"/>
+              <path d="M112 146 q18 20 36 0" fill="none" stroke="#7a341f" stroke-width="4" stroke-linecap="round"/>
+            </g>
+          </g>
+        </g>
       </svg>
     </div>
     <div class="stars" id="stars" aria-hidden="true"></div>
