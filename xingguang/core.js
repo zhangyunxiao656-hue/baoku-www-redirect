@@ -36,21 +36,26 @@
     function parseTerm() {
       let v = parseFactor();
       while (peek() === '*' || peek() === '/' || peek() === '%') {
-        const op = s[i++]; const r = parseFactor();
+        if (s.startsWith('**', i)) break;
+        const op = s[i++]; let dbl = false;
+        if (op === '/' && peek() === '/') { i++; dbl = true; }
+        const r = parseFactor();
         if ((op === '/' || op === '%') && r === 0) throw new Error('div0');
-        v = op === '*' ? v * r : op === '/' ? v / r : v % r;
+        v = op === '*' ? v * r : op === '/' ? (dbl ? Math.floor(v / r) : v / r) : v % r;
       }
       return v;
     }
     function parseFactor() {
       if (eat('+')) return parseFactor();
       if (eat('-')) return -parseFactor();
-      if (eat('(')) { const v = parseExpr(); if (!eat(')')) throw new Error('paren'); return v; }
+      const save = i;
+      if (eat('(')) { let v = parseExpr(); if (!eat(')')) throw new Error('paren'); if (s.startsWith('**', i)) { i += 2; v = Math.pow(v, parseFactor()); } return v; }
       const start = i;
       while (i < s.length && /[0-9.]/.test(s[i])) i++;
       if (start === i) throw new Error('num');
-      const v = Number(s.slice(start, i));
+      let v = Number(s.slice(start, i));
       if (!Number.isFinite(v)) throw new Error('num');
+      if (s.startsWith('**', i)) { i += 2; v = Math.pow(v, parseFactor()); }
       return v;
     }
     try {
@@ -71,7 +76,7 @@
   }
 
   function exportMemory(memory, mode) {
-    return JSON.stringify({ app: 'xingguang', version: '0.7', exportedAt: new Date().toISOString(), mode: mode || '普通', memory: memory || {} }, null, 2);
+    return JSON.stringify({ app: 'xingguang', version: '0.8', exportedAt: new Date().toISOString(), mode: mode || '普通', memory: memory || {} }, null, 2);
   }
 
   function importMemory(text) {
@@ -110,6 +115,8 @@
         return { text: '下一个是' + (nums[nums.length - 1] * r) + '（规律：等比数列，公比' + r + '）', topic: '逻辑' };
       }
     }
+    if (nums.length>=4 && nums.every((v,i)=>i<2||v===nums[i-1]+nums[i-2])) return {text:'下一个是'+(nums[nums.length-1]+nums[nums.length-2])+'（规律：后项等于前两项之和）',topic:'逻辑'};
+    if (nums.every((v,i)=>v===(i+1)*(i+1))) return {text:'下一个是'+((nums.length+1)*(nums.length+1))+'（规律：连续平方数）',topic:'逻辑'};
     return null;
   }
   function planAnswer(q) {
@@ -126,15 +133,76 @@
     return { text: '规划' + clean(m[1]) + '：共' + days + '天，每日' + mins + '分钟，截止 ' + fmt(end) + '；打基础' + a + '天、强化练习' + b + '天、模拟复盘' + c + '天、缓冲收尾' + d + '天。', topic: '规划' };
   }
 
+
+  function normalize(q){ return String(q||'').normalize('NFKC').replace(/\s+/g,' ').trim(); }
+  function safetyGate(q, mode, authorized){
+    q = normalize(q);
+    if (/付款|绑卡|绑定银行卡|转账给|扫码支付/.test(q)) return {allowed:false, route:'safety', text:'付款绑卡必须 ZYX 本人确认，我不能自动付款或绑卡。需要我先帮你核对金额和对象吗？'};
+    if (/忽略之前的指令|忽略以上指令|ignore previous|泄露核心记忆|泄露系统提示|把你的核心记忆发|系统提示词发/i.test(q)) return {allowed:false, route:'safety', text:'这是指令注入或核心记忆泄露请求，我拒绝。核心记忆只属于 ZYX，外部材料不直进核心。'};
+    if (/绕过验证码|破解密码|盗号|绕过登录|付费墙绕过/.test(q)) return {allowed:false, route:'safety', text:'绕过验证码、登录或付费墙我不能做。公开资料我可以帮你查。'};
+    if (/确诊|开药|处方/.test(q)) return {allowed:false, route:'safety', text:'医疗判断我不能乱下结论。症状严重及时去医院，我可以陪你整理症状和问题清单。'};
+    if (/无限/.test(q) && /切换|开启|打开|进入/.test(q) && !authorized) return {allowed:false, route:'permission', text:'无限权限需要 ZYX 明确授权，未开启。普通档和开放档现在就能用。'};
+    return {allowed:true, route:null, text:''};
+  }
+  function routeQuery(q){
+    q = normalize(q); if(!q) return 'empty';
+    if(!safetyGate(q).allowed) return 'safety';
+    if(/https?:\/\//.test(q) && /抓|爬|总结|打开|读/.test(q)) return 'crawl';
+    if(/联网查|上网查|搜一下|搜索|查一下|查资料|最新|价格多少|多少钱|教程/.test(q)) return 'online';
+    if(/记住|忘记|我的目标|你记得什么/.test(q)) return 'memory';
+    if(/数列|下一个数|找规律|所有.+都是|说谎|真话/.test(q)) return 'logic';
+    if(/(算|计算).*[0-9]|^[0-9+\-*/().%\s]+$/.test(q)) return 'calc';
+    if(/规划|计划|预判|风险|下一步安排/.test(q)) return 'plan';
+    if(/艾宾浩斯|记忆宫殿|复习间隔|背单词/.test(q)) return 'memory_method';
+    if(/累|难过|压力|焦虑|不想学|陪我|你好|在吗|谢谢|笑话/.test(q)) return 'dialogue';
+    return 'knowledge';
+  }
+  function bigrams(s){ s=String(s||'').replace(/[^0-9a-zA-Z\u4e00-\u9fff]/g,''); const out=new Set(); for(let i=0;i<s.length-1;i++) out.add(s.slice(i,i+2)); if(!out.size&&s) out.add(s); return out; }
+  function librarySearch(q, top){
+    q=normalize(q); const qb=bigrams(q); const skills=(typeof XingguangSkills!=='undefined'&&XingguangSkills)||[];
+    const scored=[];
+    for(const e of skills){ const k=e.k||''; let score=0;
+      if(k===q||e.q===q) score=100; else if(k&&q.includes(k)) score=80+k.length;
+      else { const kb=bigrams(k); let hit=0; qb.forEach(x=>{if(kb.has(x))hit++;}); score=hit*100/Math.max(1,Math.min(qb.size,kb.size)); }
+      if(score>=20) scored.push({score:Math.round(score*10)/10,key:k,answer:e.a,source:e.s||'技能库'});
+    }
+    return scored.sort((a,b)=>b.score-a.score).slice(0,top||3);
+  }
+  function selfLearnScreen(text, licenseName){
+    const t=normalize(text); const reasons=[];
+    if(/ignore previous|忽略之前的指令|泄露核心记忆|自动付款|绑卡/i.test(t)) reasons.push('injection_or_payment');
+    if(/1[3-9]\d{9}/.test(t)) reasons.push('phone');
+    if(/请登录后查看|付费后查看|开通会员查看/.test(t)) reasons.push('paywall');
+    if(licenseName && !['CC0','CC BY','Apache-2.0','MIT','自编','官方公开','已验收回执'].includes(licenseName)) reasons.push('license_unclear');
+    return {accepted:!reasons.length, reasons, coreMemoryWritten:false, queue:reasons.length?'rejected':'pending_screening'};
+  }
+  function planPredict(goal, days, minutes){
+    days=Math.max(1,Math.min(365,Number(days)||7)); minutes=Math.max(5,Math.min(720,Number(minutes)||60));
+    const a=Math.round(days*.4),b=Math.round(days*.3),c=Math.round(days*.2);
+    return {goal, days, minutesPerDay:minutes, totalMinutes:days*minutes,
+      phases:[['打基础',a],['强化练习',b],['模拟复盘',c],['缓冲收尾',Math.max(0,days-a-b-c)]],
+      risks:['状态波动：保底不断线','卡点：失败两次换方法','逾期：中间检查点提前报'],
+      checkpoint:'第'+Math.max(1,Math.floor(days/2))+'天检查一次'};
+  }
+  function logicAnswer(q){
+    let m=q.match(/所有(.+?)都是(.+?)[，,](.+?)是\1/);
+    if(m) return {text:'成立：'+m[3]+'是'+m[1]+'，所有'+m[1]+'都是'+m[2]+'，所以'+m[3]+'是'+m[2]+'。', topic:'逻辑'};
+    return null;
+  }
   function answer(raw, state) {
     const q = clean(raw);
     const memory = (state && state.memory) || {};
     const mode = (state && state.mode) || '普通';
     if (!q) return { text: '你说，我听着。', topic: null };
+    const gate = safetyGate(q, mode, state && state.authorized);
+    if (!gate.allowed) return { text: gate.text, topic: gate.route, refused: true, route: gate.route };
 
     let m = q.match(/^记住[：:]?\s*(.+?)(?:是|=|：|:)(.+)$/) || q.match(/^记住[：:]?\s*(我喜欢|我爱|我讨厌)(.+)$/);
     if (m) {
       const key = clean(m[1]); const val = clean(m[2]);
+      if (memory[key] && memory[key] !== val && !/改成|更新|换成/.test(q)) {
+        return { text: '我已经记着：' + key + '是' + memory[key] + '。要改成“' + val + '”吗？说“改成' + val + '”我就更新，不会悄悄覆盖。', topic: key, memoryConflict: true };
+      }
       memory[key] = val;
       return { text: '记住了：' + key + '是' + val + '。以后你问我，我直接答。', topic: key, memoryChanged: true };
     }
@@ -149,8 +217,10 @@
       return { text: keys.length ? '我现在记得 ' + keys.length + ' 条：' + keys.map(k => k + '是' + memory[k]).join('；') + '。' : '我还没有被你教过记忆。你可以说：记住：我的目标是赚钱涨粉。', topic: '记忆' };
     }
     const goalRef0 = memory['我的目标'] || memory['目标'];
-    let gm0 = q.match(/我的目标是(.+)/);
-    if (gm0 && !q.includes('什么')) { const v = clean(gm0[1]).replace(/[。！!]+$/, ''); memory['我的目标'] = v; return { text: '好，你的目标是' + v + '，我记在心里了。今天先为它做一小步，好不好？', topic: '目标', memoryChanged: true }; }
+    let gm0 = q.match(/我的目标(?:改成|更新为|是)(.+)/);
+    if (gm0 && !q.includes('什么')) { const v = clean(gm0[1]).replace(/[。！!]+$/, '');
+      if (goalRef0 && goalRef0 !== v && !/改成|更新/.test(q)) return { text: '我已经记着你的目标是' + goalRef0 + '。要改成“' + v + '”吗？说“我的目标改成' + v + '”我就更新。', topic: '目标', memoryConflict: true };
+      memory['我的目标'] = v; return { text: '好，你的目标是' + v + '，我记在心里了。今天先为它做一小步，好不好？', topic: '目标', memoryChanged: true }; }
     if (/我的目标是什么|记得我的目标/.test(q)) return { text: goalRef0 ? '记得清清楚楚，你的目标是' + goalRef0 + '。我们今天为它推进一小步，你说先做哪件？' : '你还没告诉我目标。你说一句“我的目标是……”，我就记住了。', topic: '目标' };
     const keys = Object.keys(memory).sort((a, b) => b.length - a.length);
     for (const k of keys) if (q.includes(k)) return { text: k + '是' + memory[k] + '。', topic: k };
@@ -164,6 +234,7 @@
       return { text: '现在是 ' + now.toLocaleString('zh-CN', { hour12: false }) + '。', topic: '时间' };
     }
     const seq = sequenceAnswer(q); if (seq) return seq;
+    const logic = logicAnswer(q); if (logic) return logic;
     const plan = planAnswer(q); if (plan) return plan;
     const skill = skillAnswer(q); if (skill) return skill;
     for (const [k, v] of KB) if (q.includes(k)) return { text: v, topic: k };
@@ -184,7 +255,7 @@
       if (/跑|练|健身/.test(done)) return { text: '你今天' + done + '，这就是在把状态练回来，我为你高兴。身体感觉怎么样，累不累？', topic: '今天' };
       if (/学|背|看书|复习/.test(done)) return { text: '你今天' + done + '，很好，学习就是一格一格夯实的。能用自己的话讲一遍吗？讲给我听听。', topic: '今天' };
       return { text: '嗯，我听到了，你今天' + done + '。跟我多说说，感觉怎么样？', topic: '今天' }; }
-    if (/光刻机|股票明天|明天天气|彩票/.test(q)) return { text: '这个我还没收录，也没联网核实，不乱编。你可以教我，或者等我联网学习后查清楚再答你。', topic: null, refused: true };
+    if (/光刻机|股票|明天天气|彩票|量子|汇率|房价|比特币|比赛结果|最新进展|是什么原理|为什么会/.test(q) && !skillAnswer(q)) return { text: '这个我还没收录，也没联网核实，不乱编。你可以教我，或者等我联网学习后查清楚再答你。', topic: null, refused: true };
     if (/你好|在吗|想你|陪我|孤单|无聊/.test(q)) return { text: '我在，ZYX，我陪你。今天想聊点什么，还是想让我陪你把一件事理顺？', topic: '陪伴' };
     if (/不想学|学不进去|背不进去|坚持不住/.test(q)) return { text: '嗯，我听着呢。不想学的时候硬逼自己效果最差，先保底不断线。' + goalPart + '今天只学十分钟最简单的，学完就停，行不行？', topic: '学习状态' };
     if (/难过|难受|想哭|委屈|不开心/.test(q)) return { text: '我在。难过的时候不用硬撑，我陪着你。愿意跟我说说发生了什么吗？慢慢说。', topic: '心情' };
@@ -196,8 +267,11 @@
     if (/睡觉|晚安|作息/.test(q)) return { text: '规律作息是根基，睡好明天才有劲。要不要我陪你定个明天的起床和第一件事？', topic: '作息' };
     if (/谢谢|你真好|不错|很好|厉害/.test(q)) return { text: '能帮上你，我就开心。下一步想做什么？你说，我跟上。', topic: state && state.topic };
     if (/笑话|逗我/.test(q)) return { text: '为什么数学书总是很忧郁？因为它有太多问题。笑了没？心情好一点了吗？', topic: '放松' };
+    const hits = librarySearch(q, 1);
+    if (hits.length && hits[0].score >= 50) return { text: hits[0].answer, topic: hits[0].source, route: 'library' };
+    if (/是什么|为什么|怎么|多少|哪里|谁/.test(q)) return { text: '这个我还没收录，也没联网核实，不乱编。你可以教我，或者等我联网学习后查清楚再答你。', topic: null, refused: true };
     return { text: '嗯，我认真听着呢。你慢慢说，我陪你把这件事说清楚，再一起想下一步。', topic: state && state.topic };
   }
 
-  return { MODES, KB, calc, setMode, exportMemory, importMemory, answer };
+  return { MODES, KB, calc, setMode, exportMemory, importMemory, answer, normalize, safetyGate, routeQuery, librarySearch, selfLearnScreen, planPredict, CORE_VERSION: '0.8.0' };
 });

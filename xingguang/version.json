@@ -1,17 +1,17 @@
 {
   "app": "xingguang",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T16:02:06+08:00",
+  "generatedAt": "2026-12-27T16:04:05+08:00",
   "latest": {
-    "version": "0.7.1",
-    "versionCode": 12,
+    "version": "0.8.0",
+    "versionCode": 13,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "v0.7.1：刚开始星空长发少女图当背景，半透明遮罩+毛玻璃气泡，顶部只留名字状态设置；其他形象已删不恢复。",
+    "notes": "v0.8.0：核心全量优化，路由安全门、查库、自学筛选、规划预判、记忆冲突保护、JS计算逻辑拒答，技能306；原图背景保留。",
     "apk": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
-      "sha256": "f8dc828b44e59706857f41cb39386f00ed9ea1dda52aeb6e659f48bdfb12b2cf",
-      "sizeBytes": 1005011,
+      "sha256": "f062efbef29556954be0507a22ecac8502d96aaab127cf83135f12c425340309",
+      "sizeBytes": 1009107,
       "downloadPage": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
       "note": "manual download reassembles apk-parts with SHA256"
     },
@@ -19,14 +19,14 @@
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/",
       "zip": {
         "url": null,
-        "sha256": "464f663ba4c2e2f383b17b4401ba36cd29eaa9ea0e8a486760022d5592d05f42",
-        "sizeBytes": 900828
+        "sha256": "078a3ab1eab13fb8f892f81aecb965e2dc185ee4461a550168a019edbc17765b",
+        "sizeBytes": 904889
       }
     },
     "skillPack": {
-      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/skill-pack-0.7.1.json",
-      "sha256": "529ef8a99f2356b812e54f3f48208e5c3327681548ba93e59bf90400ebcaf15c",
-      "sizeBytes": 480
+      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/skill-pack-0.8.0.json",
+      "sha256": "7b8b47d50288cdb82256a4ec2a5c08e6ce5878fbb283cf2df692893753b4532b",
+      "sizeBytes": 499
     }
   },
   "policy": {

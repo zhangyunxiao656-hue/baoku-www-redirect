@@ -1,0 +1,17 @@
+{
+  "name": "xingguang-skill-pack",
+  "version": "0.8.0",
+  "note": "v0.8核心全量优化：路由安全门/查库/自学筛选/规划预判/记忆冲突保护/JS计算逻辑拒答；原图背景保留其他形象删",
+  "skills_count": 306,
+  "learn_all": 104,
+  "capsules": [
+    "dialogue",
+    "customer-service",
+    "learn-all",
+    "online-search",
+    "crawl",
+    "core-v2"
+  ],
+  "hive_bytes": 126519,
+  "hive_sha256": "2bc126847fbdb95d9240102a647f53e82a335c722dd282f3a8af24b74ce92944"
+}
