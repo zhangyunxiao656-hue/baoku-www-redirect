@@ -6,7 +6,7 @@
   const input = document.getElementById('input');
   const note = document.getElementById('note');
   const stage = document.getElementById('stage');
-  const card = document.getElementById('card3d');
+  const card = document.getElementById('figure');
   const statusText = document.getElementById('statusText');
   const voiceBar = document.getElementById('voiceBar');
   const micBtn = document.getElementById('mic');
@@ -35,25 +35,25 @@
   }
   document.querySelectorAll('[data-avatar-mode]').forEach(b => b.onclick = () => {
     avatarMode = b.dataset.avatarMode; paintAvatar(); syncGl();
-    const names = {'3d':'真3D星光少女','star':'灵动小星星','q':'Q版星光','minimal':'极简低耗'};
+    const names = {'3d':'3D星光少女','star':'灵动小星星','q':'Q版星光','minimal':'极简低耗'};
     statusText.textContent = '形象已切换：' + names[avatarMode];
   });
   paintAvatar();
   /* v0.6 true 3D character (Three.js procedural), fallback to star on failure */
-  const glBox = document.getElementById('gl3d');
+  const glBox = document.getElementById('figure');
   let glOk = false;
   function syncGl() {
     if (!window.Xingguang3D) return;
     if (avatarMode === '3d') {
       if (!glOk) glOk = Xingguang3D.init(glBox);
       if (glOk) { Xingguang3D.start(); Xingguang3D.wave(); }
-      else { avatarMode = 'star'; paintAvatar(); statusText.textContent = '此设备不支持真3D，已降级灵动小星星'; }
+      else { avatarMode = 'star'; paintAvatar(); statusText.textContent = '已降级灵动小星星'; }
     } else if (glOk) Xingguang3D.stop();
   }
   syncGl();
   let rotX = -4, rotY = -10, targetX = -4, targetY = -10, dragging = false, lastX = 0, lastY = 0, idleT = 0, dragHoldUntil = 0;
   (function stars() {
-    const box = document.getElementById('stars');
+    const box = document.getElementById('stars'); if (!box) return;
     for (let i = 0; i < 26; i++) {
       const s = document.createElement('i');
       const size = 2 + Math.random() * 3;
@@ -76,7 +76,7 @@
     requestAnimationFrame(render3d);
   }
   requestAnimationFrame(render3d);
-  stage.addEventListener('pointerdown', e => { if (avatarMode === '3d') return; dragging = true; lastX = e.clientX; lastY = e.clientY; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; stage.setPointerCapture(e.pointerId); });
   stage.addEventListener('pointermove', e => {
     if (!dragging) return;
     targetY = Math.max(-42, Math.min(42, targetY + (e.clientX - lastX) * 0.35));
@@ -230,7 +230,7 @@
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-memory-v0.6.json';
+    a.download = 'xingguang-memory-v0.6.1.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('记忆已导出，共 ' + Object.keys(memory).length + ' 条。', 'her');

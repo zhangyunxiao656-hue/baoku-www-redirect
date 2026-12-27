@@ -1,8 +1,35 @@
 {
   "app": "xingguang",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T15:53:29+08:00",
+  "generatedAt": "2026-12-27T15:56:41+08:00",
   "latest": {
+    "version": "0.6.1",
+    "versionCode": 9,
+    "minCompatibleVersion": "0.2.0",
+    "force": false,
+    "notes": "v0.6.1审美重做：高质量3D渲染星光少女完整入框（头身可爱/长发自然/大眼睛腮红/星光裙/挥手）分层动态呼吸说话挥手思考+灵动小星星圆润重做，极简干净界面+语音聊天，去Three.js程序化丑模型。",
+    "apk": {
+      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
+      "sha256": "fed1c2e086c96387f56bc9cc70533f52f0f5167bcbb71187415cf45babe3ef72",
+      "sizeBytes": 935442,
+      "downloadPage": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
+      "note": "manual download reassembles apk-parts with SHA256"
+    },
+    "pwa": {
+      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/",
+      "zip": {
+        "url": null,
+        "sha256": "47374f3ac5243c2fe2becfb007c821eb005df00ed4c66f325e3c66488d136f67",
+        "sizeBytes": 831550
+      }
+    },
+    "skillPack": {
+      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/skill-pack-0.6.1.json",
+      "sha256": "745924585115c774bd9a63b8044f1502818fa0334742399852e04c396eebbcdb",
+      "sizeBytes": 77977
+    }
+  },
+  "rollback": {
     "version": "0.6.0",
     "versionCode": 8,
     "minCompatibleVersion": "0.2.0",
@@ -25,33 +52,6 @@
     },
     "skillPack": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/skill-pack-0.6.0.json",
-      "sha256": "745924585115c774bd9a63b8044f1502818fa0334742399852e04c396eebbcdb",
-      "sizeBytes": 77977
-    }
-  },
-  "rollback": {
-    "version": "0.5.1",
-    "versionCode": 7,
-    "minCompatibleVersion": "0.2.0",
-    "force": false,
-    "notes": "v0.5.1：灵动小星星审美重做（圆润胖星星/渐变金黄/柔和高光/大眼睛腮红微笑/粉蝴蝶结/小手小脚/星尘拖尾/浮动摇摆说话律动）+Q版蝴蝶结与3D审美复查。",
-    "apk": {
-      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
-      "sha256": "a87acfe63855e66f51a4d1eea219aaf82f7c87ddc15f51c4d8e31f5ee269f4d4",
-      "sizeBytes": 869713,
-      "downloadPage": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
-      "note": "manual download reassembles apk-parts with SHA256"
-    },
-    "pwa": {
-      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/",
-      "zip": {
-        "url": null,
-        "sha256": "1a08e2695a365ef076335d1c159b507d453e29b5bb54e92b5adc4c89b1830ad0",
-        "sizeBytes": 765315
-      }
-    },
-    "skillPack": {
-      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/skill-pack-0.5.1.json",
       "sha256": "745924585115c774bd9a63b8044f1502818fa0334742399852e04c396eebbcdb",
       "sizeBytes": 77977
     }

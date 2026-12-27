@@ -1,7 +1,7 @@
-const CACHE = 'xingguang-v0.6.0';
+const CACHE = 'xingguang-v0.6.1';
 const ASSETS = [
-  './', './index.html', './style.css', './core.js', './voice.js', './three.min.js', './character3d.js', './app.js', './skills.js', './skill-pack.json',
-  './manifest.webmanifest', './avatar.webp',
+  './', './index.html', './style.css', './core.js', './voice.js', './character3d.js', './app.js', './skills.js', './skill-pack.json',
+  './manifest.webmanifest', './avatar.webp', './girl3d.webp', './star.webp',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];
 self.addEventListener('install', event => {
