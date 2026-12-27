@@ -21,84 +21,9 @@
   let installPrompt = null;
   let speakTimer = null;
 
-  /* ===== 3D 立体星光：分层视差 + 拖动转视角 + 低端降级 ===== */
-  const lowFx = (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) <= 2 ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (lowFx) document.body.classList.add('lowfx');
-  // 形象模式：3d / star / q / minimal；低端机默认灵动小星星
-  let avatarMode = localStorage.getItem('xg_avatar') || (lowFx ? 'star' : '3d');
-  if (!['3d','star','q','minimal'].includes(avatarMode)) avatarMode = '3d';
-  function paintAvatar() {
-    stage.dataset.avatar = avatarMode;
-    document.querySelectorAll('[data-avatar-mode]').forEach(b => b.classList.toggle('on', b.dataset.avatarMode === avatarMode));
-    localStorage.setItem('xg_avatar', avatarMode);
-  }
-  document.querySelectorAll('[data-avatar-mode]').forEach(b => b.onclick = () => {
-    avatarMode = b.dataset.avatarMode; paintAvatar(); syncGl();
-    const names = {'3d':'3D星光少女','star':'灵动小星星','q':'Q版星光','minimal':'极简低耗'};
-    statusText.textContent = '形象已切换：' + names[avatarMode];
-  });
-  paintAvatar();
-  /* v0.6 true 3D character (Three.js procedural), fallback to star on failure */
-  const glBox = document.getElementById('figure');
-  let glOk = false;
-  function syncGl() {
-    if (!window.Xingguang3D) return;
-    if (avatarMode === '3d') {
-      if (!glOk) glOk = Xingguang3D.init(glBox);
-      if (glOk) { Xingguang3D.start(); Xingguang3D.wave(); }
-      else { avatarMode = 'star'; paintAvatar(); statusText.textContent = '已降级灵动小星星'; }
-    } else if (glOk) Xingguang3D.stop();
-  }
-  syncGl();
-  let rotX = -4, rotY = -10, targetX = -4, targetY = -10, dragging = false, lastX = 0, lastY = 0, idleT = 0, dragHoldUntil = 0;
-  (function stars() {
-    const box = document.getElementById('stars'); if (!box) return;
-    for (let i = 0; i < 26; i++) {
-      const s = document.createElement('i');
-      const size = 2 + Math.random() * 3;
-      s.style.cssText = 'left:' + (Math.random() * 100) + '%;top:' + (Math.random() * 88) + '%;width:' + size + 'px;height:' + size + 'px;animation-delay:' + (Math.random() * 2.8) + 's;transform:translateZ(' + (Math.round(Math.random() * 70 - 20)) + 'px)';
-      box.appendChild(s);
-    }
-  })();
-  function render3d() {
-    idleT += 0.016;
-    if (!dragging && !lowFx && Date.now() > dragHoldUntil) {
-      targetY = -10 + Math.sin(idleT * 0.55) * 11;
-      targetX = -4 + Math.cos(idleT * 0.42) * 5;
-    }
-    rotX += (targetX - rotX) * 0.08;
-    rotY += (targetY - rotY) * 0.08;
-    const bob = lowFx ? 0 : Math.sin(idleT * 1.5) * 5;
-    card.style.transform = 'translateY(' + bob + 'px) rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg)';
-    const starEl = document.getElementById('starAvatar');
-    if (starEl && avatarMode === 'star') starEl.style.transform = 'translateY(' + bob + 'px) rotateX(' + (rotX*0.6) + 'deg) rotateY(' + rotY + 'deg)';
-    requestAnimationFrame(render3d);
-  }
-  requestAnimationFrame(render3d);
-  stage.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; stage.setPointerCapture(e.pointerId); });
-  stage.addEventListener('pointermove', e => {
-    if (!dragging) return;
-    targetY = Math.max(-42, Math.min(42, targetY + (e.clientX - lastX) * 0.35));
-    targetX = Math.max(-26, Math.min(22, targetX - (e.clientY - lastY) * 0.28));
-    lastX = e.clientX; lastY = e.clientY;
-  });
-  ['pointerup', 'pointercancel'].forEach(ev => stage.addEventListener(ev, () => { dragging = false; dragHoldUntil = Date.now() + 4000; }));
-  (function blinkLoop() {
-    setTimeout(() => {
-      stage.classList.add('blinking');
-      setTimeout(() => stage.classList.remove('blinking'), 240);
-      blinkLoop();
-    }, 2200 + Math.random() * 2600);
-  })();
-  function setState(state, text) {
-    stage.dataset.state = state;
-    if (window.Xingguang3D && glOk) Xingguang3D.setState(state);
-    if (text) statusText.textContent = text;
-  }
-  function setEmotion(text) {
-    if (Voice) { stage.dataset.emotion = Voice.emotionOf(text); if (window.Xingguang3D && glOk) Xingguang3D.setEmotion(stage.dataset.emotion); }
-  }
+  localStorage.removeItem('xg_avatar');
+  function setState(state, text) { stage.dataset.state = state; if (text) statusText.textContent = text; }
+  function setEmotion(text) { if (Voice) stage.dataset.emotion = Voice.emotionOf(text); }
 
   function save() {
     localStorage.setItem('xg_mode', mode);
