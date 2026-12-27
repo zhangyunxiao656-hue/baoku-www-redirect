@@ -1,18 +1,19 @@
 {
   "app": "xingguang",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T15:07:50+08:00",
+  "generatedAt": "2026-12-27T15:36:00+08:00",
   "latest": {
-    "version": "0.3.0",
-    "versionCode": 3,
+    "version": "0.3.1",
+    "versionCode": 4,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "v0.3：自主更新检查（启动/手动、下载校验SHA256、系统安装确认），纳入T1军考/T2逻辑/T3记忆/T4规划技能包74条。",
+    "notes": "v0.3.1：默认更新地址修为稳定托管，启动/手动自主检查更新；核心技能不变。",
     "apk": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
-      "sha256": "80640b0e6cb28cdc1d58b81b162760fc7d449c7ca7503adc44372e0b0fbd444b",
+      "sha256": "6df7b78cabeb2cc8ec01e19b9b096fe71ce6af0b4e9ebf73d22ca2c5ab4eea36",
       "sizeBytes": 967956,
-      "downloadPage": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html"
+      "downloadPage": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
+      "note": "manual download reassembles apk-parts with SHA256; future auto-download requires direct apk url"
     },
     "pwa": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/",
@@ -29,28 +30,15 @@
     }
   },
   "rollback": {
-    "version": "0.2.0",
-    "versionCode": 2,
+    "version": "0.3.0",
+    "versionCode": 3,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "v0.3异常时回滚v0.2；核心记忆与聊天保留本机。",
+    "notes": "异常回滚v0.3，记忆保留本机。",
     "apk": {
       "url": null,
-      "sha256": "e5426da8f2014a6c0ba139c7ca101771cfe36e5574b09d353a87ccdb63259e61",
-      "sizeBytes": 943250
-    },
-    "pwa": {
-      "url": null,
-      "zip": {
-        "url": null,
-        "sha256": "7760c7007fe8bead0b3cd75d0e869504f0a2e5dfa4f06d99a4d23fd045619355",
-        "sizeBytes": 851379
-      }
-    },
-    "skillPack": {
-      "url": null,
-      "sha256": null,
-      "sizeBytes": null
+      "sha256": "80640b0e6cb28cdc1d58b81b162760fc7d449c7ca7503adc44372e0b0fbd444b",
+      "sizeBytes": 967956
     }
   },
   "policy": {
@@ -68,6 +56,5 @@
     },
     "unlimitedRequiresZyxAuthorization": true,
     "paidOrCardAuto": false
-  },
-  "hostingNote": "Stable GitHub Pages hosting; APK downloaded via download.html reassembled from apk-parts with SHA256 check. Netlify anonymous site not claimed (no Netlify auth in CLI), expires 2026-12-27 16:19 CST."
+  }
 }
