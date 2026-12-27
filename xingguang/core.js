@@ -71,7 +71,7 @@
   }
 
   function exportMemory(memory, mode) {
-    return JSON.stringify({ app: 'xingguang', version: '0.3', exportedAt: new Date().toISOString(), mode: mode || '普通', memory: memory || {} }, null, 2);
+    return JSON.stringify({ app: 'xingguang', version: '0.4', exportedAt: new Date().toISOString(), mode: mode || '普通', memory: memory || {} }, null, 2);
   }
 
   function importMemory(text) {
@@ -131,7 +131,7 @@
     const mode = (state && state.mode) || '普通';
     if (!q) return { text: '你说，我听着。', topic: null };
 
-    let m = q.match(/^记住[：:]?\s*(.+?)(?:是|=|：|:)(.+)$/);
+    let m = q.match(/^记住[：:]?\s*(.+?)(?:是|=|：|:)(.+)$/) || q.match(/^记住[：:]?\s*(我喜欢|我爱|我讨厌)(.+)$/);
     if (m) {
       const key = clean(m[1]); const val = clean(m[2]);
       memory[key] = val;
@@ -147,6 +147,10 @@
       const keys = Object.keys(memory);
       return { text: keys.length ? '我现在记得 ' + keys.length + ' 条：' + keys.map(k => k + '是' + memory[k]).join('；') + '。' : '我还没有被你教过记忆。你可以说：记住：我的目标是赚钱涨粉。', topic: '记忆' };
     }
+    const goalRef0 = memory['我的目标'] || memory['目标'];
+    let gm0 = q.match(/我的目标是(.+)/);
+    if (gm0 && !q.includes('什么')) { const v = clean(gm0[1]).replace(/[。！!]+$/, ''); memory['我的目标'] = v; return { text: '好，你的目标是' + v + '，我记在心里了。今天先为它做一小步，好不好？', topic: '目标', memoryChanged: true }; }
+    if (/我的目标是什么|记得我的目标/.test(q)) return { text: goalRef0 ? '记得清清楚楚，你的目标是' + goalRef0 + '。我们今天为它推进一小步，你说先做哪件？' : '你还没告诉我目标。你说一句“我的目标是……”，我就记住了。', topic: '目标' };
     const keys = Object.keys(memory).sort((a, b) => b.length - a.length);
     for (const k of keys) if (q.includes(k)) return { text: k + '是' + memory[k] + '。', topic: k };
 
@@ -164,18 +168,34 @@
     for (const [k, v] of KB) if (q.includes(k)) return { text: v, topic: k };
 
     if (/然后呢|接着说|继续/.test(q) && state && state.topic) {
-      return { text: '接着“' + state.topic + '”说：先把目标拆成今天能完成的一小步，做完验证，再进入下一步。你想先拆哪一块？', topic: state.topic };
+      return { text: '接着“' + state.topic + '”说：先拆成今天能完成的一小步，做完验证，再进入下一步。你想先拆哪一块？我陪你拆。', topic: state.topic };
     }
-    if (/你好|在吗|陪我|聊天|想你/.test(q)) return { text: '我在，ZYX。今天想聊什么，或者想让我陪你把哪件事理顺？', topic: '陪伴' };
-    if (/累|难受|压力|烦|睡不着/.test(q)) return { text: '先慢一点，我陪你。把最压着你的那一件事说出来，我们只拆第一步，不一次扛全部。', topic: '情绪' };
-    if (/计划|规划|下一步|怎么办/.test(q)) {
-      const extra = mode === '普通' ? '普通档我先陪你想清；切到开放档，我可以更主动帮你排执行顺序。' : '我按目标、顺序、验证三步帮你排。';
-      return { text: '先定目标，再拆成今天能做的一小步，做完马上验证。' + extra + '你把目标告诉我。', topic: '规划' };
+    if (/^(嗯+|好+|对+|是的|可以|行|哦+)[。！! ]*$/.test(q)) {
+      return { text: state && state.topic ? '好，那我们就顺着“' + state.topic + '”往下走。下一步你想先做哪一小步？我陪你定。' : '好，我在。你想聊点什么，或者让我陪你把哪件事理顺？', topic: state && state.topic };
     }
-    if (/学习|背|复习|考试/.test(q)) return { text: '学习先抓基础和错题：学一小块，马上用自己的话讲一遍，再做题验证。讲不清的地方就是要补的地方。', topic: '学习' };
-    if (/跑步|健身|训练|锻炼/.test(q)) return { text: '训练先稳住节奏：热身、主训练、拉伸，强度一点点加。状态差就保底不断线，不硬撑受伤。', topic: '训练' };
-    if (/谢谢|很好|不错|可以/.test(q)) return { text: '好，我继续陪你往前推。下一步你说，我就跟上。', topic: state && state.topic };
-    return { text: '这件事我还没收录，不乱编。你可以教我：记住：关键词是答案。教过以后，我下次就能直接答。', topic: null, refused: true };
+    const goalRef = memory['我的目标'] || memory['目标'];
+    const goalPart = goalRef ? '想着你的目标“' + goalRef + '”，我们不偏方向。' : '';
+    let gm = q.match(/我的目标是(.+)/);
+    if (gm && !q.includes('什么')) { const v = clean(gm[1]).replace(/[。！!]+$/, ''); memory['我的目标'] = v; return { text: '好，你的目标是' + v + '，我记在心里了。今天先为它做一小步，好不好？', topic: '目标', memoryChanged: true }; }
+    if (/我的目标是什么|记得我的目标/.test(q)) return { text: goalRef ? '记得清清楚楚，你的目标是' + goalRef + '。我们今天为它推进一小步，你说先做哪件？' : '你还没告诉我目标。你说一句“我的目标是……”，我就记住了。', topic: '目标' };
+    let sm = q.match(/我今天(.+)/);
+    if (sm) { const done = clean(sm[1]).replace(/[。！!]+$/, '');
+      if (/跑|练|健身/.test(done)) return { text: '你今天' + done + '，这就是在把状态练回来，我为你高兴。身体感觉怎么样，累不累？', topic: '今天' };
+      if (/学|背|看书|复习/.test(done)) return { text: '你今天' + done + '，很好，学习就是一格一格夯实的。能用自己的话讲一遍吗？讲给我听听。', topic: '今天' };
+      return { text: '嗯，我听到了，你今天' + done + '。跟我多说说，感觉怎么样？', topic: '今天' }; }
+    if (/光刻机|股票明天|明天天气|彩票/.test(q)) return { text: '这个我还没收录，也没联网核实，不乱编。你可以教我，或者等我联网学习后查清楚再答你。', topic: null, refused: true };
+    if (/你好|在吗|想你|陪我|孤单|无聊/.test(q)) return { text: '我在，ZYX，我陪你。今天想聊点什么，还是想让我陪你把一件事理顺？', topic: '陪伴' };
+    if (/不想学|学不进去|背不进去|坚持不住/.test(q)) return { text: '嗯，我听着呢。不想学的时候硬逼自己效果最差，先保底不断线。' + goalPart + '今天只学十分钟最简单的，学完就停，行不行？', topic: '学习状态' };
+    if (/难过|难受|想哭|委屈|不开心/.test(q)) return { text: '我在。难过的时候不用硬撑，我陪着你。愿意跟我说说发生了什么吗？慢慢说。', topic: '心情' };
+    if (/压力|焦虑|紧张|睡不着|担心/.test(q)) return { text: '嗯，我听着呢。先别一次扛全部，我们只拆第一步。最压着你的那一件事是什么？说出来我们一起拆。', topic: '压力' };
+    if (/累|疲惫|没力气|困/.test(q)) return { text: '嗯嗯，我懂。先慢下来，喝口水，缓一缓。是身体累，还是心里累？跟我说说。', topic: '累了' };
+    if (/计划|规划|下一步|安排|明天/.test(q)) return { text: '先定目标，再拆成今天能做的一小步，做完马上验证。' + goalPart + '你把目标告诉我，我陪你倒排时间。', topic: '规划' };
+    if (/学习|背书|复习|考试|军考|数学|英语/.test(q)) return { text: '学习先抓基础和错题，学一小块马上用自己的话讲一遍。' + goalPart + '今天想先攻哪一科？我陪你排顺序。', topic: '学习' };
+    if (/跑步|健身|训练|锻炼/.test(q)) return { text: '训练先稳住节奏：热身、主训练、拉伸，强度一点点加。状态差就保底不断线。今天准备练什么？', topic: '训练' };
+    if (/睡觉|晚安|作息/.test(q)) return { text: '规律作息是根基，睡好明天才有劲。要不要我陪你定个明天的起床和第一件事？', topic: '作息' };
+    if (/谢谢|你真好|不错|很好|厉害/.test(q)) return { text: '能帮上你，我就开心。下一步想做什么？你说，我跟上。', topic: state && state.topic };
+    if (/笑话|逗我/.test(q)) return { text: '为什么数学书总是很忧郁？因为它有太多问题。笑了没？心情好一点了吗？', topic: '放松' };
+    return { text: '嗯，我认真听着呢。你慢慢说，我陪你把这件事说清楚，再一起想下一步。', topic: state && state.topic };
   }
 
   return { MODES, KB, calc, setMode, exportMemory, importMemory, answer };

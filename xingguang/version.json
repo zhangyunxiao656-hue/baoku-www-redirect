@@ -1,43 +1,43 @@
 {
   "app": "xingguang",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T15:36:00+08:00",
+  "generatedAt": "2026-12-27T15:40:00+08:00",
   "latest": {
-    "version": "0.3.1",
-    "versionCode": 4,
+    "version": "0.4.0",
+    "versionCode": 5,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "v0.3.1：默认更新地址修为稳定托管，启动/手动自主检查更新；核心技能不变。",
+    "notes": "v0.4：对话胶囊+T5客服导购+军考扩题/生活管家/健康训练，技能180条；界面审美返工，头像压缩，核心守5MB。",
     "apk": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
-      "sha256": "6df7b78cabeb2cc8ec01e19b9b096fe71ce6af0b4e9ebf73d22ca2c5ab4eea36",
-      "sizeBytes": 967956,
+      "sha256": "682d945dc6b81e072d982e0b7654c2e5add663cb6f3c492bfa9763cf355489b2",
+      "sizeBytes": 857364,
       "downloadPage": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
-      "note": "manual download reassembles apk-parts with SHA256; future auto-download requires direct apk url"
+      "note": "manual download reassembles apk-parts with SHA256"
     },
     "pwa": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/",
       "zip": {
         "url": null,
-        "sha256": "e0d13a6dd03f8376a3859e2d9941a3a9fe5839bc4f0d660895dceb1796586391",
-        "sizeBytes": 867720
+        "sha256": "2339087b06e9d1ae708fa84a5a68fc222958346de3f61fa947b774c9254c60e4",
+        "sizeBytes": 755448
       }
     },
     "skillPack": {
-      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/skill-pack-0.3.0.json",
-      "sha256": "ae41da65f99557953edac29fffdadb6981e6fce7a414899c91b2e827f670c06f",
-      "sizeBytes": 26233
+      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/skill-pack-0.4.0.json",
+      "sha256": "745924585115c774bd9a63b8044f1502818fa0334742399852e04c396eebbcdb",
+      "sizeBytes": 77977
     }
   },
   "rollback": {
-    "version": "0.3.0",
-    "versionCode": 3,
+    "version": "0.3.1",
+    "versionCode": 4,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "异常回滚v0.3，记忆保留本机。",
+    "notes": "异常回滚v0.3.1，记忆保留本机。",
     "apk": {
       "url": null,
-      "sha256": "80640b0e6cb28cdc1d58b81b162760fc7d449c7ca7503adc44372e0b0fbd444b",
+      "sha256": "6df7b78cabeb2cc8ec01e19b9b096fe71ce6af0b4e9ebf73d22ca2c5ab4eea36",
       "sizeBytes": 967956
     }
   },

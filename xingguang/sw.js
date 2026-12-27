@@ -1,7 +1,7 @@
-const CACHE = 'xingguang-v0.3.0';
+const CACHE = 'xingguang-v0.4.0';
 const ASSETS = [
   './', './index.html', './style.css', './core.js', './app.js', './skills.js', './skill-pack.json',
-  './manifest.webmanifest', './icon.svg', './version.json'
+  './manifest.webmanifest', './icon.svg'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));

@@ -26,7 +26,7 @@
     d.className = 'msg ' + who;
     d.textContent = text;
     chat.appendChild(d);
-    chat.scrollTop = chat.scrollHeight;
+    chat.scrollTo({top:chat.scrollHeight,behavior:'smooth'});
     if (record !== false) { history.push({ who, text }); save(); }
     return d;
   }
@@ -46,7 +46,10 @@
     if (!text) return;
     add(text, 'me');
     input.value = '';
+    const typing = add('', 'her typing', false);
+    typing.innerHTML = '<i></i><i></i><i></i>';
     setTimeout(() => {
+      typing.remove();
       const r = Core.answer(text, { memory, mode, topic });
       topic = r.topic || topic;
       save();
@@ -87,7 +90,7 @@
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-memory-v0.3.json';
+    a.download = 'xingguang-memory-v0.4.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('记忆已导出，共 ' + Object.keys(memory).length + ' 条。', 'her');
@@ -150,5 +153,5 @@
 
   paintMode(); paintVoice();
   if (history.length) history.slice(-30).forEach(h => add(h.text, h.who, false));
-  else add('ZYX，我是星光 v0.3。能聊天、计算、记住你教我的事，也能导出和导入记忆。你可以直接问我。', 'her');
+  else add('ZYX，我是星光 v0.4。能自然聊天、答军考、算数、记住你教我的事，也能陪你规划生活和训练。你可以直接问我。', 'her');
 })();
