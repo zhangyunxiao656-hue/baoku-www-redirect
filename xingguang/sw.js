@@ -1,6 +1,6 @@
-const CACHE = 'xingguang-v0.5.1';
+const CACHE = 'xingguang-v0.6.0';
 const ASSETS = [
-  './', './index.html', './style.css', './core.js', './voice.js', './app.js', './skills.js', './skill-pack.json',
+  './', './index.html', './style.css', './core.js', './voice.js', './three.min.js', './character3d.js', './app.js', './skills.js', './skill-pack.json',
   './manifest.webmanifest', './avatar.webp',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];

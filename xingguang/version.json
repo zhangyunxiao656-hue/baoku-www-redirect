@@ -1,8 +1,35 @@
 {
   "app": "xingguang",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T15:50:13+08:00",
+  "generatedAt": "2026-12-27T15:53:29+08:00",
   "latest": {
+    "version": "0.6.0",
+    "versionCode": 8,
+    "minCompatibleVersion": "0.2.0",
+    "force": false,
+    "notes": "v0.6极简干净界面：顶部动态形象+名字状态、中间气泡聊天、底部圆角输入语音发送、设置抽屉收纳形象权限朗读导出导入清空、快捷词4个；真3D少女/重做小星星/Q版/极简四模式+语音聊天。",
+    "apk": {
+      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
+      "sha256": "129a84a7e50ea294507a535d16710b881073bc08ebbf3cbf04fbe5bcbdb09bb9",
+      "sizeBytes": 1025493,
+      "downloadPage": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
+      "note": "manual download reassembles apk-parts with SHA256"
+    },
+    "pwa": {
+      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/",
+      "zip": {
+        "url": null,
+        "sha256": "2f616e459fc456d76d3b220fe2936b3625104cc2b060ac9196f784c0c679b661",
+        "sizeBytes": 922267
+      }
+    },
+    "skillPack": {
+      "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/skill-pack-0.6.0.json",
+      "sha256": "745924585115c774bd9a63b8044f1502818fa0334742399852e04c396eebbcdb",
+      "sizeBytes": 77977
+    }
+  },
+  "rollback": {
     "version": "0.5.1",
     "versionCode": 7,
     "minCompatibleVersion": "0.2.0",
@@ -27,18 +54,6 @@
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/skill-pack-0.5.1.json",
       "sha256": "745924585115c774bd9a63b8044f1502818fa0334742399852e04c396eebbcdb",
       "sizeBytes": 77977
-    }
-  },
-  "rollback": {
-    "version": "0.5.0",
-    "versionCode": 6,
-    "minCompatibleVersion": "0.2.0",
-    "force": false,
-    "notes": "异常回滚v0.5，记忆保留本机。",
-    "apk": {
-      "url": null,
-      "sha256": "e724c1c7db0755575c529a03bfbb7ebdad9fb9e04855dcf4276a826b91b0dcb8",
-      "sizeBytes": 865617
     }
   },
   "policy": {

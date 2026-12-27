@@ -34,11 +34,23 @@
     localStorage.setItem('xg_avatar', avatarMode);
   }
   document.querySelectorAll('[data-avatar-mode]').forEach(b => b.onclick = () => {
-    avatarMode = b.dataset.avatarMode; paintAvatar();
-    const names = {'3d':'3D立体星光少女','star':'灵动小星星','q':'Q版星光','minimal':'极简低耗'};
+    avatarMode = b.dataset.avatarMode; paintAvatar(); syncGl();
+    const names = {'3d':'真3D星光少女','star':'灵动小星星','q':'Q版星光','minimal':'极简低耗'};
     statusText.textContent = '形象已切换：' + names[avatarMode];
   });
   paintAvatar();
+  /* v0.6 true 3D character (Three.js procedural), fallback to star on failure */
+  const glBox = document.getElementById('gl3d');
+  let glOk = false;
+  function syncGl() {
+    if (!window.Xingguang3D) return;
+    if (avatarMode === '3d') {
+      if (!glOk) glOk = Xingguang3D.init(glBox);
+      if (glOk) { Xingguang3D.start(); Xingguang3D.wave(); }
+      else { avatarMode = 'star'; paintAvatar(); statusText.textContent = '此设备不支持真3D，已降级灵动小星星'; }
+    } else if (glOk) Xingguang3D.stop();
+  }
+  syncGl();
   let rotX = -4, rotY = -10, targetX = -4, targetY = -10, dragging = false, lastX = 0, lastY = 0, idleT = 0, dragHoldUntil = 0;
   (function stars() {
     const box = document.getElementById('stars');
@@ -64,7 +76,7 @@
     requestAnimationFrame(render3d);
   }
   requestAnimationFrame(render3d);
-  stage.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointerdown', e => { if (avatarMode === '3d') return; dragging = true; lastX = e.clientX; lastY = e.clientY; stage.setPointerCapture(e.pointerId); });
   stage.addEventListener('pointermove', e => {
     if (!dragging) return;
     targetY = Math.max(-42, Math.min(42, targetY + (e.clientX - lastX) * 0.35));
@@ -81,10 +93,11 @@
   })();
   function setState(state, text) {
     stage.dataset.state = state;
+    if (window.Xingguang3D && glOk) Xingguang3D.setState(state);
     if (text) statusText.textContent = text;
   }
   function setEmotion(text) {
-    if (Voice) stage.dataset.emotion = Voice.emotionOf(text);
+    if (Voice) { stage.dataset.emotion = Voice.emotionOf(text); if (window.Xingguang3D && glOk) Xingguang3D.setEmotion(stage.dataset.emotion); }
   }
 
   function save() {
@@ -109,26 +122,26 @@
     if (window.XingguangNative && window.XingguangNative.stopSpeak) {
       try { window.XingguangNative.stopSpeak(); } catch (e) {}
     }
-    setState('idle', '我在，点麦克风和我说话');
+    setState('idle', '我在，陪你聊天');
   }
   function speak(text) {
-    if (!voiceOn) { setState('idle', '我在，点麦克风和我说话'); return; }
+    if (!voiceOn) { setState('idle', '我在，陪你聊天'); return; }
     setState('speaking', '星光正在说话…');
     clearTimeout(speakTimer);
     const estMs = Math.min(16000, Math.max(1200, String(text).length * 190));
-    speakTimer = setTimeout(() => setState('idle', '我在，点麦克风和我说话'), estMs);
+    speakTimer = setTimeout(() => setState('idle', '我在，陪你聊天'), estMs);
     if (window.XingguangNative && window.XingguangNative.speak) {
       try { window.XingguangNative.speak(text); return; } catch (e) {}
     }
     try {
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'zh-CN'; u.rate = 1.05; u.pitch = 1.08;
-      u.onend = () => { clearTimeout(speakTimer); setState('idle', '我在，点麦克风和我说话'); };
+      u.onend = () => { clearTimeout(speakTimer); setState('idle', '我在，陪你聊天'); };
       u.onerror = u.onend;
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     } catch (e) {}
   }
-  window.__xgSpeakDone = () => { clearTimeout(speakTimer); setState('idle', '我在，点麦克风和我说话'); };
+  window.__xgSpeakDone = () => { clearTimeout(speakTimer); setState('idle', '我在，陪你聊天'); };
 
   function applyMode(next, authorized) {
     const r = Core.setMode(mode, next, authorized);
@@ -163,7 +176,7 @@
     if (cmd.action === 'voiceOn' || cmd.action === 'voiceOff') {
       voiceOn = cmd.action === 'voiceOn'; save(); paintVoice();
       add(voiceOn ? '朗读已打开。' : '朗读已关闭。', 'her');
-      if (voiceOn) speak('朗读已打开。'); else setState('idle', '我在，点麦克风和我说话');
+      if (voiceOn) speak('朗读已打开。'); else setState('idle', '我在，陪你聊天');
       return;
     }
     if (cmd.action === 'clearChat') {
@@ -217,7 +230,7 @@
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-memory-v0.5.1.json';
+    a.download = 'xingguang-memory-v0.6.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('记忆已导出，共 ' + Object.keys(memory).length + ' 条。', 'her');
@@ -245,7 +258,7 @@
     micBtn.querySelector('span').textContent = on ? '听着…' : '说话';
     voiceBar.classList.toggle('live', on);
     if (hint) voiceBar.textContent = hint;
-    setState(on ? 'listening' : 'idle', on ? '星光正在听你说话…' : '我在，点麦克风和我说话');
+    setState(on ? 'listening' : 'idle', on ? '星光正在听你说话…' : '我在，陪你聊天');
   }
   function startListening() {
     if (listening) return;
@@ -361,7 +374,18 @@
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 
+
+  /* ===== 设置抽屉：形象/权限/朗读/导出导入/清空收纳 ===== */
+  const drawer = document.getElementById('drawer');
+  const scrim = document.getElementById('scrim');
+  function openDrawer(){ drawer.hidden = false; scrim.hidden = false; }
+  function closeDrawer(){ drawer.hidden = true; scrim.hidden = true; }
+  document.getElementById('settingsBtn').onclick = openDrawer;
+  document.getElementById('drawerClose').onclick = closeDrawer;
+  scrim.onclick = closeDrawer;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
   paintMode(); paintVoice();
   if (history.length) history.slice(-30).forEach(h => add(h.text, h.who, false));
-  else add('ZYX，我是星光 v0.5.1，3D 立体陪你。点“说话”就能语音聊天，我会朗读回复；也能打字。试试说：记住我的目标是赚钱涨粉，或者算十二乘八加五。', 'her');
+  else add('ZYX，我是星光。点麦克风就能和我说话，也能打字聊。', 'her');
 })();
