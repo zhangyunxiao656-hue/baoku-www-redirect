@@ -23,6 +23,7 @@
 
   localStorage.removeItem('xg_avatar');
   const Act = window.XingguangAct;
+  const Feed = window.XingguangFeed;
   let mem4 = null, crossedDay = false;
   try { if (Act) { mem4 = Act.loadMem(localStorage); crossedDay = Act.touchDay(mem4).crossed; Act.saveMem(localStorage, mem4); } } catch (e) {}
   try { if (window.XingguangGame) { XingguangGame.autoTrain({ memory }, 50); save(); } } catch (e) {}
@@ -90,6 +91,7 @@
     if (!text) return;
     add(text, 'me');
     input.value = '';
+    if (Feed && handleFeed(text)) return;
     if (Act && handleAction(text)) return;
     if (Core.needsDoubleConfirm(text, mode) && !doubleConfirm(text)) {
       add('已取消，未执行。', 'her'); setState('idle', '我在，陪你聊天'); return;
@@ -118,6 +120,7 @@
           let alt = null;
           if (window.XingguangGame) { try { alt = XingguangGame.answer(text, st); } catch (e) { alt = null; } }
           if (!alt && window.XingguangBoost) { try { alt = XingguangBoost.answer(text, { memory, mode, topic, authorized: mode === '无限' }); } catch (e) { alt = null; } }
+          if (!alt && Feed) { try { alt = Feed.recall(localStorage, text); } catch (e) { alt = null; } }
           if (!alt && window.XingguangFrontier) { try { alt = XingguangFrontier.answer(text, st); } catch (e) { alt = null; } }
           if (alt && alt.text) r = alt;
         }
@@ -156,6 +159,58 @@
     }
     return false;
   }
+
+  // v1.5.0 喂养口子: 文本/链接/文件导入学习, 存记忆可召回
+  function learnAndReply(text, source) {
+    const r = Feed.learn(localStorage, text, source);
+    if (r.ok && mem4) { Act.remember(mem4, 'semantic', '喂养:' + r.entry.title, r.entry.text.slice(0, 200)); Act.saveMem(localStorage, mem4); }
+    replyHer(r.reply);
+  }
+  function handleFeed(text) {
+    const f = Feed.parseFeed(text);
+    if (!f) {
+      // 强召回: 问的正是喂过的内容, 直接答
+      try { const hit = Feed.recall(localStorage, text); if (hit && hit.score >= 0.6) { replyHer(hit.text); return true; } } catch (e) {}
+      return false;
+    }
+    if (f.kind === 'open') { replyHer(Feed.USAGE); document.getElementById('feedFile').click(); return true; }
+    if (f.kind === 'list') { replyHer(Feed.feedStats(localStorage).text); return true; }
+    if (f.kind === 'text') { learnAndReply(f.body, '文本'); return true; }
+    if (f.kind === 'link') {
+      replyHer('收到链接，正在抓下来学…');
+      (async () => {
+        try {
+          if (window.XingguangCrawl) {
+            const c = await XingguangCrawl.fetchPage(f.url, { maxChars: 4000 });
+            if (c && c.ok && c.page && c.page.text) { learnAndReply((c.page.title ? c.page.title + '\n' : '') + c.page.text, f.url); return; }
+            replyHer('这个链接我没抓到正文（' + ((c && c.answer) || '抓取失败').slice(0, 80) + '）。把文字复制发给我「学：…」一样学。');
+            return;
+          }
+          throw new Error('no crawl');
+        } catch (e) { replyHer('链接抓取失败，把文字复制发给我「学：…」一样学。'); }
+      })();
+      return true;
+    }
+    return false;
+  }
+  document.getElementById('feedFile').addEventListener('change', async e => {
+    const files = Array.from(e.target.files || []); e.target.value = '';
+    for (const file of files.slice(0, 10)) {
+      try {
+        if (file.size > 2 * 1024 * 1024) { replyHer('《' + file.name + '》超过2MB太大了，拆小一点再喂。'); continue; }
+        const text = await file.text();
+        add('喂养文件：' + file.name, 'me');
+        learnAndReply(text, file.name);
+      } catch (err) { replyHer('《' + file.name + '》没读出来，换 txt/md/json/csv/html 试试。'); }
+    }
+  });
+  const feedBtn = document.getElementById('feedFileBtn');
+  if (feedBtn) feedBtn.addEventListener('change', e => {
+    const main = document.getElementById('feedFile');
+    try { main.files = e.target.files; } catch (err) {}
+    main.dispatchEvent(new Event('change'));
+    e.target.value = '';
+  });
   document.getElementById('imgFile').addEventListener('change', async e => {
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
@@ -250,7 +305,7 @@
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-memory-v1.4.0.json';
+    a.download = 'xingguang-memory-v1.5.0.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('记忆已导出，共 ' + Object.keys(memory).length + ' 条。', 'her');

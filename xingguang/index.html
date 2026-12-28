@@ -28,7 +28,7 @@
   <section id="chat" aria-live="polite" aria-label="聊天记录"></section>
 
   <div class="chips" aria-label="快捷提问">
-    <button>你是谁</button><button>你能做什么</button><button>记住一件事</button><button>规划今天</button><button>商城客服</button><button>看图识别</button><button>开启唤醒</button><button>你记得我什么</button>
+    <button>你是谁</button><button>你能做什么</button><button>记住一件事</button><button>规划今天</button><button>商城客服</button><button>看图识别</button><button>开启唤醒</button><button>你记得我什么</button><button>喂养学习</button><button>喂养库</button>
   </div>
   <div class="voiceBar" id="voiceBar" aria-live="polite"></div>
   <div class="bar">
@@ -53,11 +53,12 @@
       <button id="voiceToggle">朗读：开</button>
       <button id="exportBtn">导出记忆</button>
       <label class="fileBtn">导入记忆<input id="importFile" type="file" accept="application/json,.json"></label>
+      <label class="fileBtn">喂养文件学习<input id="feedFileBtn" type="file" multiple accept=".txt,.md,.json,.csv,.html,.htm,text/*"></label>
       <button id="updateBtn">检查更新</button>
       <button id="installBtn" class="hidden">安装到主屏幕</button>
       <button id="clearBtn" class="danger">清空聊天</button>
     </div>
-    <p class="note" id="note">记忆保存在本机，离线也能陪你。语音需授权麦克风。v1.4.0</p>
+    <p class="note" id="note">记忆保存在本机，离线也能陪你。语音需授权麦克风。v1.5.0 喂养: 学：文本 / 发链接 / 喂养学习选文件</p>
   </aside>
 </main>
 <script src="skills.js"></script>
@@ -69,7 +70,9 @@
 <script src="game.js"></script>
 <script src="voice.js"></script>
 <script src="act.js"></script>
+<script src="feed.js"></script>
 <input id="imgFile" type="file" accept="image/*" hidden>
+<input id="feedFile" type="file" multiple accept=".txt,.md,.json,.csv,.html,.htm,text/*" hidden>
 <script src="app.js"></script>
 </body>
 </html>
