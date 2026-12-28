@@ -97,6 +97,19 @@
         .sort((a, b) => text.indexOf(a) - text.indexOf(b)).forEach(e => this._push(e));
     }
     resolve(text) {
+      const dm = text.match(/(.+?)(那个|那家|那位|那本|那辆|那只)/);
+      if (dm && !Object.keys(this.entities).some(e => text.includes(e))) {
+        const frag = dm[1];
+        let best = null, bestScore = 0;
+        this.rows.forEach(r => {
+          if (!r.entity) return;
+          let score = 0;
+          (r.desc || []).forEach(d => { if (frag.includes(d) || d.includes(frag)) score += 1; });
+          [...new Set(frag)].forEach(c => { if ((r.desc || []).some(d => d.includes(c))) score += 0.5; });
+          if (score > bestScore) { best = r.entity; bestScore = score; }
+        });
+        if (best && bestScore >= 1) return [text.replace(dm[0], best), best];
+      }
       const mentioned = Object.keys(this.entities).filter(e => text.includes(e));
       let out = text, resolved = null;
       for (const [pron, cls] of PRON) {
@@ -143,7 +156,7 @@
     [/^(.+?)今年(\d+)岁$/, 'age'], [/^(.+?)出生于(\d+)年$/, 'born']
   ];
   class Reasoner {
-    constructor() { this.facts = new Set(); this.gender = {}; }
+    constructor() { this.facts = new Set(); this.gender = {}; this.neg = new Set(); }
     add(s, p, o) { this.facts.add(s + '' + p + '' + o); }
     find(pred, s, o) {
       const out = [];
@@ -155,6 +168,15 @@
     }
     tell(sentence) {
       const s = String(sentence || '').replace(/[。！!？?，,\s]/g, '');
+      let nm = s.match(/^(.+?)不是(.+?)的(爸爸|父亲|妈妈|母亲)$/);
+      if (nm) { this.neg.add(nm[1] + '\u0001parent\u0001' + nm[2]); return true; }
+      nm = s.match(/^(.+?)不比(.+?)(高|矮|年长|年幼|快|慢)$/);
+      if (nm) {
+        const dim = { '高': 'height', '矮': 'height', '年长': 'age_cmp', '年幼': 'age_cmp', '快': 'speed', '慢': 'speed' }[nm[3]];
+        if (['高', '年长', '快'].includes(nm[3])) this.neg.add(nm[1] + '\u0001gt:' + dim + '\u0001' + nm[2]);
+        else this.neg.add(nm[2] + '\u0001gt:' + dim + '\u0001' + nm[1]);
+        return true;
+      }
       for (const [pat, pred] of PATTERNS) {
         const m = s.match(pat);
         if (!m) continue;
@@ -229,6 +251,17 @@
     ask(question) {
       const q = String(question || '').replace(/[。！!？?，,\s]/g, '');
       const DIM = { '高': 'height', '矮': 'height', '年长': 'age_cmp', '年幼': 'age_cmp', '快': 'speed', '慢': 'speed' };
+      let nm = q.match(/^谁不是(.+?)的(爸爸|父亲|妈妈|母亲)$/);
+      if (nm) {
+        const neg = [...this.neg].map(f => f.split('\u0001')).filter(p => p[1] === 'parent' && p[2] === nm[1]).map(p => p[0]);
+        return neg.length ? neg.join('、') : null;
+      }
+      nm = q.match(/^(.+?)是不是(.+?)的(爸爸|父亲|妈妈|母亲)$/);
+      if (nm) {
+        if (this.neg.has(nm[1] + '\u0001parent\u0001' + nm[2])) return '不是';
+        if (this.parents(nm[2]).includes(nm[1])) return '是';
+        return null;
+      }
       let m = q.match(/^(.+?)的(爷爷|奶奶|外公|外婆|爸爸|妈妈|叔伯|姑姨|表亲|祖先)是谁$/);
       if (m) {
         const x = m[1], rel = m[2], f = this.father(x), mo = this.mother(x);
@@ -261,6 +294,10 @@
         } else {
           if (this.isGt(dim, y, x)) return x;
           if (this.isGt(dim, x, y)) return y;
+        }
+        if (['高', '年长', '快'].includes(word)) {
+          if (this.neg.has(x + '\u0001gt:' + dim + '\u0001' + y) && !this.neg.has(y + '\u0001gt:' + dim + '\u0001' + x)) return y;
+          if (this.neg.has(y + '\u0001gt:' + dim + '\u0001' + x) && !this.neg.has(x + '\u0001gt:' + dim + '\u0001' + y)) return x;
         }
         return null;
       }
@@ -304,7 +341,7 @@
   function buildRows(memory, skills) {
     const rows = [];
     Object.entries(memory || {}).forEach(([k, v]) => {
-      if (typeof v === 'string') rows.push({ q: k, a: v, entity: k, etype: 'thing' });
+      if (typeof v === 'string') rows.push({ q: k, a: v, entity: k, etype: 'thing', desc: [k] });
     });
     (skills || []).forEach(e => rows.push({ q: e.q || e.k || '', a: e.a || '' }));
     return rows;

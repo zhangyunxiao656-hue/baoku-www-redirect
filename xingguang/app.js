@@ -95,7 +95,7 @@
         }
       } catch (e) { r = null; }
       if (!r && window.XingguangFrontier) { try { r = XingguangFrontier.answer(text, { memory, mode, topic }); } catch (e) { r = null; } }
-      if (!r && window.XingguangBoost) r = XingguangBoost.answer(text, { memory, mode, topic });
+      if (!r && window.XingguangBoost) r = XingguangBoost.answer(text, { memory, mode, topic, authorized: mode === '无限' });
       if (!r) r = Core.answer(text, { memory, mode, topic });
       typing.remove();
       topic = r.topic || topic;
