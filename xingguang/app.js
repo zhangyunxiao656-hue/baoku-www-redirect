@@ -199,11 +199,15 @@
           if (window.XingguangCrawl) {
             const c = await XingguangCrawl.fetchPage(f.url, { maxChars: 4000 });
             if (c && c.ok && c.page && c.page.text) { learnAndReply((c.page.title ? c.page.title + '\n' : '') + c.page.text, f.url); return; }
+            if (f.shareText && f.shareText.length >= 8) { learnAndReply(f.shareText, f.url); return; }
             replyHer('这个链接我没抓到正文（' + ((c && c.answer) || '抓取失败').slice(0, 80) + '）。把文字复制发给我「学：…」一样学。');
             return;
           }
           throw new Error('no crawl');
-        } catch (e) { replyHer('链接抓取失败，把文字复制发给我「学：…」一样学。'); }
+        } catch (e) {
+          if (f.shareText && f.shareText.length >= 8) { learnAndReply(f.shareText, f.url); return; }
+          replyHer('链接抓取失败，把文字复制发给我「学：…」一样学。');
+        }
       })();
       return true;
     }

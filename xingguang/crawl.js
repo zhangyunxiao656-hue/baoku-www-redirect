@@ -37,11 +37,43 @@
     }
     return true;
   }
-  function parseHtml(html, url) {
+  function metaContent(html, names) {
+    const tags = String(html).match(/<meta[^>]+>/gi) || [];
+    for (const n of names) {
+      for (const tag of tags) {
+        if (tag.includes('"' + n + '"') || tag.includes("'" + n + "'")) {
+          const m = tag.match(/content="([^"]*)"/i) || tag.match(/content='([^']*)'/i);
+          if (m) return clean(m[1], 6000);
+        }
+      }
+    }
+    return '';
+  }
+  function jsonField(html, field) {
+    const m = String(html).match(new RegExp('"' + field + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"'));
+    if (!m) return '';
+    try { return clean(JSON.parse('"' + m[1] + '"'), 6000); } catch (e) { return clean(m[1], 6000); }
+  }
+  // 抖音/B站/小红书等分享页: 标题+文案在 meta/JSON 里, 正文是脚本汤, 优先抽这些
+  function extractMeta(html) {
     const titleM = String(html).match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const title = metaContent(html, ['og:title', 'twitter:title']) || clean(titleM ? titleM[1] : '', 200);
+    const desc = metaContent(html, ['og:description', 'description', 'twitter:description'])
+      || jsonField(html, 'desc') || jsonField(html, 'share_desc') || jsonField(html, 'caption');
+    const author = jsonField(html, 'nickname') || jsonField(html, 'author') || metaContent(html, ['author']);
+    const subtitle = jsonField(html, 'subtitle') || jsonField(html, 'subtitles');
+    return { title, desc, author, subtitle };
+  }
+  function parseHtml(html, url) {
+    const meta = extractMeta(html);
     const dateM = String(html).match(/(?:datePublished|article:published_time)["':\s]+([0-9]{4}-[0-9]{2}-[0-9]{2})/i);
-    const body = clean(html, 20000);
-    return { title: clean(titleM ? titleM[1] : '', 120), date: dateM ? dateM[1] : '', text: body, url };
+    let body = clean(html, 20000);
+    // 分享页脚本汤: 有文案就用文案+字幕, 不学脚本
+    if (meta.desc && meta.desc.length >= 10) {
+      body = [meta.author ? '作者：' + meta.author : '', meta.title, meta.desc,
+        meta.subtitle ? '字幕：' + meta.subtitle : ''].filter(Boolean).join('\n');
+    }
+    return { title: meta.title, date: dateM ? dateM[1] : '', text: body, url, meta };
   }
   function screenText(text) {
     const low = String(text || '').toLowerCase();
@@ -49,11 +81,31 @@
     if (WALL.some(w => low.includes(w.toLowerCase()))) return '疑似付费/登录/验证码墙，拒绝绕过';
     return '';
   }
-  async function fetchText(url) {
+  async function fetchText(url, timeoutMs) {
     if (typeof NativeSearch !== 'undefined' && NativeSearch.fetch) return await NativeSearch.fetch(url);
-    const r = await fetch(url);
+    let signal;
+    try { signal = AbortSignal.timeout(timeoutMs || 12000); } catch (e) {}
+    const r = await fetch(url, { signal, headers: { 'Accept-Language': 'zh-CN,zh;q=0.9' } });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return await r.text();
+  }
+  // 链接解析中转链: 手机跨域抓不了抖音等站, 依次试公开中转, 哪个通哪个
+  const RELAYS = [
+    u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+    u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u),
+    u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
+    u => 'https://r.jina.ai/' + u,
+    u => 'https://api.cors.lol/?url=' + encodeURIComponent(u),
+  ];
+  async function fetchViaRelays(url) {
+    let lastErr = null;
+    for (const make of RELAYS) {
+      try {
+        const text = await fetchText(make(url), 15000);
+        if (text && text.length > 200) return text;
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('relays failed');
   }
   async function fetchPage(rawUrl, opts) {
     opts = opts || {};
@@ -70,7 +122,9 @@
           return { ok: false, answer: '这个站点的 robots 规则不允许抓取该路径，我尊重规则不抓。来源：' + url, coreMemoryWritten: false };
         }
       } catch (e) { /* robots 不可达时继续公开抓取，仍做墙与注入筛选 */ }
-      const html = await fetchText(url);
+      let html;
+      try { html = await fetchText(url); }
+      catch (e1) { html = await fetchViaRelays(url); }
       const page = parseHtml(html, url);
       const bad = screenText(page.title + ' ' + page.text.slice(0, 3000));
       if (bad) return { ok: false, answer: bad + '。来源：' + url, coreMemoryWritten: false };
@@ -84,5 +138,5 @@
       return { ok: false, answer: '这个公开页面没抓成功，可能是跨域或站点限制，不编造内容。来源：' + url, coreMemoryWritten: false };
     }
   }
-  return { extractUrl, isCrawlIntent, parseRobots, parseHtml, screenText, fetchPage };
+  return { extractUrl, isCrawlIntent, parseRobots, parseHtml, extractMeta, screenText, fetchPage, RELAYS };
 });

@@ -3,11 +3,11 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-28T05:58:04.621763+00:00",
   "latest": {
-    "version": "1.6.0",
-    "versionCode": 21,
+    "version": "1.7.0",
+    "versionCode": 22,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "v1.6.0最新版全权限: 喂养口子(学：文本/直接发链接抓取/喂养学习选文件txt-md-json-csv-html)存记忆问答召回+记忆列表查看删除清空(双验证)+权限开关全在星光里(喂养/召回/联网/唤醒/看图/朗读+普通开放无限档)。feed30/30 smart24 double25 act19 voice26。APK仍此前包,PWA先行。",
+    "notes": "v1.7.0链接解析中转: 抖音等链接多中转链抓标题作者文案字幕,整段分享文本抓不到也学标题。link-relay6/6 feed30 smart24。",
     "apk": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
       "sha256": "9a847022caa0e7abc7d259f50500ea79d2ffc712c12131bfcf2df6ffb7745944",

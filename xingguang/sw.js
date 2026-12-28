@@ -1,4 +1,4 @@
-const CACHE = 'xingguang-v1.6.0';
+const CACHE = 'xingguang-v1.7.0';
 const ASSETS = [
   './', './index.html', './style.css', './core.js', './boost.js', './frontier.js', './game.js', './voice.js', './act.js', './feed.js', './app.js', './skills.js', './online-search.js', './crawl.js', './skill-pack.json',
   './manifest.webmanifest', './avatar.webp',

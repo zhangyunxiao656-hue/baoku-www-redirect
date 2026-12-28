@@ -37,6 +37,13 @@
     // 直接发一个链接(可带少量说明) = 喂链接学习
     const url = extractUrl(t);
     if (url && t.replace(url, '').replace(/[\s，。]/g, '').length < 20) return { kind: 'link', url, body: t };
+    // 抖音/小红书/B站整段分享文本: 标题作者就在粘贴里, 抓不到正文也先学这段
+    if (url && /复制打开|看看【|分享|抖音|小红书|哔哩哔哩|bilibili/i.test(t)) {
+      const shareText = t.replace(url, ' ').replace(/^\s*[\d.]+\s*/, ' ')
+        .replace(/复制打开(抖音|小红书|哔哩哔哩)?[，,]?/g, ' ')
+        .replace(/\s+\d{1,2}\/\d{1,2}[\s\S]*$/, ' ').trim();
+      return { kind: 'link', url, body: t, shareText };
+    }
     return null;
   }
   function cleanText(s) {
