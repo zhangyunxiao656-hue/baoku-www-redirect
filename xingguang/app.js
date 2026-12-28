@@ -22,6 +22,7 @@
   let speakTimer = null;
 
   localStorage.removeItem('xg_avatar');
+  try { if (window.XingguangGame) { XingguangGame.autoTrain({ memory }, 50); save(); } } catch (e) {}
   function setState(state, text) { if(stage) stage.dataset.state = state; document.body.dataset.state = state; if (text) statusText.textContent = text; }
   function setEmotion(text) { if (Voice && stage) stage.dataset.emotion = Voice.emotionOf(text); }
 

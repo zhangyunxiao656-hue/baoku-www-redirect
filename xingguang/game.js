@@ -244,5 +244,6 @@
     for (const [re, v] of WZ) if (re.test(t) && /王者|峡谷|排位/.test(t)) return R(v);
     return play(t, g);
   }
-  return { answer, simulate, menu, HEROES, GUNS, version: VERSION };
+  function autoTrain(ctx, episodes) { const g = st(ctx); const r = simulate(g, episodes || 50); g.sim.lastTrain = new Date().toISOString(); return r; }
+  return { answer, simulate, autoTrain, menu, HEROES, GUNS, version: VERSION };
 });
