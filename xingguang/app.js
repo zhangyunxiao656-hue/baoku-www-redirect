@@ -22,6 +22,9 @@
   let speakTimer = null;
 
   localStorage.removeItem('xg_avatar');
+  const Act = window.XingguangAct;
+  let mem4 = null, crossedDay = false;
+  try { if (Act) { mem4 = Act.loadMem(localStorage); crossedDay = Act.touchDay(mem4).crossed; Act.saveMem(localStorage, mem4); } } catch (e) {}
   try { if (window.XingguangGame) { XingguangGame.autoTrain({ memory }, 50); save(); } } catch (e) {}
   function setState(state, text) { if(stage) stage.dataset.state = state; document.body.dataset.state = state; if (text) statusText.textContent = text; }
   function setEmotion(text) { if (Voice && stage) stage.dataset.emotion = Voice.emotionOf(text); }
@@ -87,6 +90,7 @@
     if (!text) return;
     add(text, 'me');
     input.value = '';
+    if (Act && handleAction(text)) return;
     if (Core.needsDoubleConfirm(text, mode) && !doubleConfirm(text)) {
       add('已取消，未执行。', 'her'); setState('idle', '我在，陪你聊天'); return;
     }
@@ -124,6 +128,63 @@
       add(r.text, 'her');
       speak(r.text);
     }, 260);
+  }
+
+  function replyHer(text) { add(text, 'her'); speak(text); setState('idle', '我在，陪你聊天'); }
+  function handleAction(text) {
+    const a = Act.parseAction(text);
+    if (!a) return false;
+    if (a.type === 'service') { window.open(a.url, '_blank'); replyHer(a.text); return true; }
+    if (a.type === 'publish') {
+      if (!doubleConfirm('发布：' + a.body)) { replyHer('已取消，未执行。'); return true; }
+      Act.queueTask(localStorage, 'publish', a.body);
+      if (mem4) { Act.remember(mem4, 'episodic', null, '排队发布：' + a.body); Act.saveMem(localStorage, mem4); }
+      replyHer(a.text); return true;
+    }
+    if (a.type === 'task') { Act.queueTask(localStorage, 'task', a.body); replyHer(a.text); return true; }
+    if (a.type === 'queue') {
+      const q = Act.readQueue(localStorage);
+      replyHer(q.length ? '干活队列' + q.length + '件：' + q.map(x => x.body + '（' + x.status + '）').join('；') : '干活队列空的，派活给我：干活：xxx');
+      return true;
+    }
+    if (a.type === 'vision') { replyHer(a.text); document.getElementById('imgFile').click(); return true; }
+    if (a.type === 'wake') { startWake(); replyHer(a.text); return true; }
+    if (a.type === 'memstats') {
+      const s = mem4 ? Act.memStats(mem4) : null;
+      replyHer(s ? '四层记忆在本机：身份' + s.identity + '条、经历' + s.episodic + '条、知识' + s.semantic + '条、做法' + s.procedural + '条，陪你第' + s.days + '天，跨天不忘。' : '记忆还没建好。');
+      return true;
+    }
+    return false;
+  }
+  document.getElementById('imgFile').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try {
+      const bmp = await createImageBitmap(f);
+      const c = document.createElement('canvas'); const sc = Math.min(1, 320 / bmp.width);
+      c.width = Math.max(1, Math.round(bmp.width * sc)); c.height = Math.max(1, Math.round(bmp.height * sc));
+      const ctx = c.getContext('2d'); ctx.drawImage(bmp, 0, 0, c.width, c.height);
+      const a = Act.analyzePixels(ctx.getImageData(0, 0, c.width, c.height).data, bmp.width, bmp.height);
+      let ocr = '';
+      if ('TextDetector' in window) { try { const r = await new TextDetector().detect(bmp); ocr = r.map(x => x.rawValue).join(' '); } catch (err) {} }
+      replyHer(Act.describeImage(a, ocr));
+    } catch (err) { replyHer('这张图我没读出来，换一张试试。'); }
+  });
+  let wakeRec = null;
+  function startWake() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { voiceBar.textContent = '这台设备浏览器不支持常驻唤醒，点麦克风说话一样。'; return; }
+    if (wakeRec) return;
+    wakeRec = new SR(); wakeRec.lang = 'zh-CN'; wakeRec.continuous = true; wakeRec.interimResults = false;
+    wakeRec.onresult = e => {
+      const t = e.results[e.results.length - 1][0].transcript;
+      const cmd = Act.wakeCommand(t);
+      if (cmd === null) return;
+      if (cmd) handleVoiceText(cmd); else replyHer('我在，说吧。');
+    };
+    wakeRec.onend = () => { if (wakeRec) { try { wakeRec.start(); } catch (e) {} } };
+    wakeRec.onerror = () => {};
+    try { wakeRec.start(); voiceBar.textContent = '唤醒开着，喊“星光”说话'; } catch (e) { wakeRec = null; }
   }
   // 语音命令入口：先解析命令，再决定动作
   function handleVoiceText(raw) {
@@ -189,7 +250,7 @@
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-memory-v1.3.0.json';
+    a.download = 'xingguang-memory-v1.4.0.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('记忆已导出，共 ' + Object.keys(memory).length + ' 条。', 'her');
@@ -348,4 +409,5 @@
   paintMode(); paintVoice();
   if (history.length) history.slice(-30).forEach(h => add(h.text, h.who, false));
   else add('ZYX，我是星光。点麦克风就能和我说话，也能打字聊。', 'her');
+  if (crossedDay && mem4) add('新的一天，我记得昨天的事。四层记忆都在本机，陪你第' + mem4.meta.days + '天。', 'her');
 })();
