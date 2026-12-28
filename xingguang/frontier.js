@@ -369,6 +369,6 @@
     if (ans) return { text: ans, topic: '前沿检索' };
     return null;
   }
-  return { normalize, Retriever, Dialogue, Reasoner, answer, version: '1.1.0',
+  return { normalize, Retriever, Dialogue, Reasoner, answer, version: '1.2.0',
     _factCount: () => factSentences.length };
 });

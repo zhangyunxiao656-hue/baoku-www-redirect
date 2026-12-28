@@ -94,6 +94,7 @@
           r = { text: s.answer, topic: '联网查找' };
         }
       } catch (e) { r = null; }
+      if (!r && window.XingguangGame) { try { r = XingguangGame.answer(text, { memory, mode, topic }); } catch (e) { r = null; } }
       if (!r && window.XingguangFrontier) { try { r = XingguangFrontier.answer(text, { memory, mode, topic }); } catch (e) { r = null; } }
       if (!r && window.XingguangBoost) r = XingguangBoost.answer(text, { memory, mode, topic, authorized: mode === '无限' });
       if (!r) r = Core.answer(text, { memory, mode, topic });
@@ -168,7 +169,7 @@
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-memory-v1.1.0.json';
+    a.download = 'xingguang-memory-v1.2.0.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('记忆已导出，共 ' + Object.keys(memory).length + ' 条。', 'her');

@@ -1,13 +1,13 @@
 {
   "app": "xingguang",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-28T10:14:33.732140+08:00",
+  "generatedAt": "2026-12-28T12:45:04.600010+08:00",
   "latest": {
-    "version": "1.1.0",
-    "versionCode": 15,
+    "version": "1.2.0",
+    "versionCode": 16,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "v1.1.0前沿层：口语归一检索、实体栈指代、三元组换名推理合并进手机版；默认开放档，联网触发放宽；盲测两轮口语40/40指代20/20换名20/20拒答5/5。技能354，原图背景保留。",
+    "notes": "v1.2.0游戏胶囊: 离线小游戏(石头剪刀布学出拳/猜数字/抢数/记忆/井字棋)+王者和平知识复盘陪练+自练模拟Q学习; 组队语音参谋。技能354, 原图背景保留。",
     "apk": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
       "sha256": "9a847022caa0e7abc7d259f50500ea79d2ffc712c12131bfcf2df6ffb7745944",
