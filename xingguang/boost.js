@@ -4,7 +4,7 @@
   root.XingguangBoost = api;
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
   const CONFIRM = ['付款','绑卡','下单','转账','删除全部','清空记忆','发给','发送给','发布到'];
   const store = { reminders: [], todos: [], notes: [] };
   function planAction(task, mode, authorized) {

@@ -311,5 +311,5 @@
     return { text: issues.length ? '复核发现：'+issues.join('；')+'。改完再交。' : '复核通过：没发现绝对词、含糊词和无来源数字。', topic:'认真细心', route:'careful' };
   }
 
-  return { MODES, KB, calc, setMode, exportMemory, importMemory, answer, normalize, safetyGate, routeQuery, librarySearch, selfLearnScreen, planPredict, thinkAnswer, checklistAnswer, reviewAnswer, THINKING_METHODS, CORE_VERSION: '1.0.0' };
+  return { MODES, KB, calc, setMode, exportMemory, importMemory, answer, normalize, safetyGate, routeQuery, librarySearch, selfLearnScreen, planPredict, thinkAnswer, checklistAnswer, reviewAnswer, THINKING_METHODS, CORE_VERSION: '1.1.0' };
 });

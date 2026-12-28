@@ -10,8 +10,8 @@
   const statusText = document.getElementById('statusText');
   const voiceBar = document.getElementById('voiceBar');
   const micBtn = document.getElementById('mic');
-  let mode = localStorage.getItem('xg_mode') || '普通';
-  if (!Core.MODES.includes(mode)) mode = '普通';
+  let mode = localStorage.getItem('xg_mode') || '开放';
+  if (!Core.MODES.includes(mode)) mode = '开放';
   let memory = {};
   try { memory = JSON.parse(localStorage.getItem('xg_memory') || '{}'); } catch (e) { memory = {}; }
   let history = [];
@@ -88,13 +88,13 @@
         if (window.XingguangCrawl && XingguangCrawl.isCrawlIntent(text)) {
           const c = await XingguangCrawl.fetchPage(text, { maxChars: mode === '普通' ? 500 : 900 });
           r = { text: c.answer, topic: '爬取' };
-        } else if (window.XingguangOnlineSearch && XingguangOnlineSearch.classifyIntent(text).needsOnline
-            && /联网|搜|查一下|最新|新闻|价格|多少钱|教程|对比|哪个好/.test(text)) {
+        } else if (window.XingguangOnlineSearch && XingguangOnlineSearch.classifyIntent(text).needsOnline) {
           const s = await XingguangOnlineSearch.search(text, { mode, authorized: mode === '无限',
             localFallback: q => Core.answer(q, { memory, mode, topic }).text });
           r = { text: s.answer, topic: '联网查找' };
         }
       } catch (e) { r = null; }
+      if (!r && window.XingguangFrontier) { try { r = XingguangFrontier.answer(text, { memory, mode, topic }); } catch (e) { r = null; } }
       if (!r && window.XingguangBoost) r = XingguangBoost.answer(text, { memory, mode, topic });
       if (!r) r = Core.answer(text, { memory, mode, topic });
       typing.remove();
@@ -168,7 +168,7 @@
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-memory-v1.0.0.json';
+    a.download = 'xingguang-memory-v1.1.0.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('记忆已导出，共 ' + Object.keys(memory).length + ' 条。', 'her');
