@@ -102,14 +102,22 @@
           r = { text: c.answer, topic: '爬取' };
         } else if (window.XingguangOnlineSearch && XingguangOnlineSearch.classifyIntent(text).needsOnline) {
           const s = await XingguangOnlineSearch.search(text, { mode, authorized: mode === '无限',
-            localFallback: q => Core.answer(q, { memory, mode, topic }).text });
+            localFallback: q => Core.answer(q, { memory, mode, topic, history: history.slice(-20) }).text });
           r = { text: s.answer, topic: '联网查找' };
         }
       } catch (e) { r = null; }
-      if (!r && window.XingguangGame) { try { r = XingguangGame.answer(text, { memory, mode, topic }); } catch (e) { r = null; } }
-      if (!r && window.XingguangFrontier) { try { r = XingguangFrontier.answer(text, { memory, mode, topic }); } catch (e) { r = null; } }
-      if (!r && window.XingguangBoost) r = XingguangBoost.answer(text, { memory, mode, topic, authorized: mode === '无限' });
-      if (!r) r = Core.answer(text, { memory, mode, topic });
+      if (!r) {
+        // v1.3: 核心先理解意图(记忆/计算/上下文/常识),检索层只在核心兜底时补位,不抢答
+        const st = { memory, mode, topic, history: history.slice(-20) };
+        r = Core.answer(text, st);
+        if (r && r.fallback) {
+          let alt = null;
+          if (window.XingguangGame) { try { alt = XingguangGame.answer(text, st); } catch (e) { alt = null; } }
+          if (!alt && window.XingguangBoost) { try { alt = XingguangBoost.answer(text, { memory, mode, topic, authorized: mode === '无限' }); } catch (e) { alt = null; } }
+          if (!alt && window.XingguangFrontier) { try { alt = XingguangFrontier.answer(text, st); } catch (e) { alt = null; } }
+          if (alt && alt.text) r = alt;
+        }
+      }
       typing.remove();
       topic = r.topic || topic;
       save();
@@ -181,7 +189,7 @@
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-memory-v1.2.1.json';
+    a.download = 'xingguang-memory-v1.3.0.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('记忆已导出，共 ' + Object.keys(memory).length + ' 条。', 'her');

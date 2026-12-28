@@ -1,13 +1,13 @@
 {
   "app": "xingguang",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-28T13:45:50.879222+08:00",
+  "generatedAt": "2026-12-28T13:54:56.999364+08:00",
   "latest": {
-    "version": "1.2.1",
-    "versionCode": 17,
+    "version": "1.3.0",
+    "versionCode": 18,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "v1.2.1双验证确认: 以用户命令为中心; 无限档执行前两次确认,清楚提示行为后果自负,两次肯定后执行,任一次取消不执行。开启无限/清空聊天/导入记忆同样双验证。技能354,原图背景保留。APK仍为此前包,PWA先行。",
+    "notes": "v1.3.0智能升级: 核心先理解意图,检索不抢答; 上下文记忆/自然教记查记/计算推理/常识/具体规划/自然对话。常用问答24/24。双验证保留。APK仍为此前包,PWA先行。",
     "apk": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
       "sha256": "9a847022caa0e7abc7d259f50500ea79d2ffc712c12131bfcf2df6ffb7745944",

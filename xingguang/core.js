@@ -7,11 +7,11 @@
   const MODES = ['普通', '开放', '无限'];
   const KB = [
     ['军考', '军考科目是语文、数学、英语、政治、军事、历史、物理、化学。我们从基础一点点夯实，不跳步。'],
-    ['你是谁', '我是星光，ZYX 自己的离线独立智能。现在还是幼儿版核心，但我有自己的记忆，会靠使用、教学和技能胶囊不断成长。'],
+    ['你是谁', '我是星光，ZYX 自己的离线独立智能。我有自己的记忆，会靠使用、教学和技能胶囊不断成长。'],
     ['星光', '我在。以你的命令为中心：普通档陪你聊天思考，开放档帮你规划干活，无限档执行前走双验证确认，两次都确认、清楚后果自负后才执行。'],
     ['权限', '权限分普通、开放、无限。以你的命令为中心；无限档执行前双验证：第一次确认要做什么，第二次确认清楚行为后果自负，两次都肯定后才执行，任一次取消就不执行。'],
-    ['苹果', '苹果能用 PWA：Safari 打开后点分享，再点添加到主屏幕。原生版以后走 TestFlight 或 App Store。'],
-    ['小米', '小米可以直接安装 APK 测试版，离线核心、记忆和语音朗读都放进手机。'],
+    ['苹果手机', '苹果能用 PWA：Safari 打开后点分享，再点添加到主屏幕。原生版以后走 TestFlight 或 App Store。'],
+    ['小米手机', '小米可以直接安装 APK 测试版，离线核心、记忆和语音朗读都放进手机。'],
     ['赚钱', '赚钱先抓真实需求和第一单：看用户要什么、做能交付的成品、验证付款，再放大。不要先堆概念。'],
     ['涨粉', '涨粉靠稳定更新和真实价值：选题先行、开头抓人、内容能用、评论互动、数据复盘。'],
     ['记忆宫殿', '记忆宫殿是把要记的内容放进熟悉空间的固定位置，回忆时按路线走一遍。适合军考名词、公式和顺序类知识。'],
@@ -97,7 +97,7 @@
     let best = skills.find(e => e.q === q) || null;
     if (!best) for (const e of skills) {
       const key = e.k && e.k.replace(/^导购/, '');
-      if (key && q.includes(key) && (!best || key.length > best.k.replace(/^导购/, '').length)) best = e;
+      if (key && key.length>=3 && q.includes(key) && (!best || key.length > best.k.replace(/^导购/, '').length)) best = e;
     }
     return best ? { text: best.a, topic: best.s || '技能' } : null;
   }
@@ -184,6 +184,170 @@
     if(m) return {text:'成立：'+m[3]+'是'+m[1]+'，所有'+m[1]+'都是'+m[2]+'，所以'+m[3]+'是'+m[2]+'。', topic:'逻辑'};
     return null;
   }
+  // ===== v1.3 智能层：先理解意图再答，检索只兜底，不抢答 =====
+  const FACTS = [
+    [/中国.*首都|首都.*中国/, '中国的首都是北京。'],
+    [/水的化学式|水.*化学式|H2O/i, '水的化学式是 H₂O，两个氢原子加一个氧原子。'],
+    [/天.*为什么.*蓝|天空.*蓝|为什么.*天.*蓝/, '因为空气会散射阳光，蓝光波长短、最容易被散射开，所以天空看起来是蓝的，这叫瑞利散射。'],
+    [/一年.*几天|一年有多少天/, '平年365天，闰年366天。'],
+    [/一天.*小时|一天有几/, '一天24小时。'],
+    [/地球.*太阳|太阳.*地球/, '地球绕太阳转一圈约365天，太阳是恒星，地球是行星。'],
+    [/月亮.*为什么.*亮|月球.*发光/, '月亮自己不发光，它反射太阳光，所以看起来亮。'],
+    [/光速/, '光在真空里约每秒30万公里，是目前知道最快的速度。'],
+    [/重力|万有引力/, '万有引力是物体之间互相吸引的力，地球引力把我们拉在地面上，g约9.8米每二次方秒。'],
+    [/牛顿.*定律|牛顿第一/, '牛顿第一定律：物体不受外力时保持静止或匀速直线运动；第二定律 F=ma；第三定律作用力与反作用力大小相等方向相反。'],
+    [/勾股定理/, '勾股定理：直角三角形两直角边平方和等于斜边平方，a²+b²=c²。'],
+    [/圆周率|π/, '圆周率 π 约等于 3.1415926，是圆周长与直径的比。'],
+    [/光合作用/, '光合作用是植物用阳光、水和二氧化碳制造氧气和养分的过程。'],
+    [/DNA|基因/, 'DNA是遗传信息的载体，双螺旋结构，基因是DNA上决定性状的片段。'],
+    [/计算机.*二进制|二进制/, '二进制只用0和1，计算机内部所有数据最终都是0和1。'],
+    [/互联网.*原理|互联网是什么/, '互联网是全球计算机用统一协议连成的网络，数据被拆成小包传输再拼回去。'],
+    [/人工智能是什么|AI是什么/, '人工智能是让机器从数据里学规律、完成理解生成决策等任务的技术，我也在往这个方向长。'],
+    [/长江.*长|长江多长/, '长江约6300公里，是中国第一长河。'],
+    [/黄河.*长/, '黄河约5464公里，是中国第二长河。'],
+    [/珠穆朗玛|最高峰/, '珠穆朗玛峰海拔约8848.86米，是世界最高峰。'],
+    [/人体.*骨头|多少块骨/, '成年人有206块骨头。'],
+    [/心脏.*跳|心跳.*正常/, '成年人安静时心跳一般每分钟60到100次，经常锻炼的人可以更低。'],
+    [/维生素C/, '维生素C多在新鲜蔬果里，缺了容易牙龈出血、抵抗力差。'],
+    [/感冒.*怎么办/, '普通感冒多休息、多喝水、吃清淡点，一般一周左右自愈；高烧不退、呼吸困难就赶紧去医院。'],
+    [/失眠|睡不着怎么办/, '睡前一小时放下手机、屋里调暗、固定起床时间，白天多晒太阳多活动。连续失眠影响生活就去看医生。'],
+    [/减肥/, '减肥核心是热量缺口：吃少一点油糖、多吃蛋白蔬菜，每天活动起来，睡眠够。别节食硬扛，慢而稳才不反弹。'],
+    [/背单词.*方法|单词.*怎么背/, '背单词用艾宾浩斯间隔：当天、第2天、第4天、第7天、第15天各复习一次，配例句记，别孤立背拼写。'],
+    [/英语.*怎么学|学英语/, '学英语先抓高频词和简单句，每天听读15分钟开口说，错了就改。坚持比强度重要。'],
+    [/数学.*怎么学|学数学/, '学数学先把概念弄懂再刷题，错题分类记原因：概念不清、计算粗心还是方法不会，对症补。'],
+    [/跑步.*好处|跑步.*注意/, '跑步强心肺、稳情绪。注意热身、循序渐进加量、鞋合脚，膝盖疼就停下休息。'],
+    [/俯卧撑/, '俯卧撑练胸、肩、三头和核心。身体一条线，下去吸气、撑起呼气，做不动先跪姿。'],
+    [/军考.*科目|军考考什么/, '军考科目：语文、数学、英语、政治、军事、历史、物理、化学。先把基础一格一格夯实。'],
+    [/当兵.*准备|入伍.*准备/, '当兵先练体能和作息：跑步、俯卧撑、引体向上，规律睡觉，把意志和执行力练回来。'],
+    [/赚钱.*方法|怎么赚钱/, '赚钱先找真实需求、做出能交付的成品、拿到第一单验证，再放大。别先堆概念、别借钱投入。'],
+    [/涨粉.*方法|怎么涨粉/, '涨粉靠稳定更新和真实价值：选题先行、开头抓人、内容能用、评论互动、数据复盘。'],
+    [/焦虑.*怎么办/, '焦虑时先把担心的事写下来，分成能控制和不能控制的，只处理能控制的第一小步。呼吸放慢，出去走走。'],
+    [/拖延/, '治拖延：把任务切到小得不好意思拒绝，比如只做5分钟。开始了往往就停不下来。'],
+    [/专注|注意力/, '专注靠环境：手机放远、只留一个任务、25分钟一轮，中间休息5分钟。'],
+    [/时间管理/, '时间管理先分轻重缓急：重要紧急先做，重要不紧急排进日程，不重要的能删就删。'],
+    [/记忆力.*提高|提高记忆/, '提高记忆：理解后用自己的话讲一遍、间隔复习、睡好觉、把知识点挂到熟悉场景上。'],
+    [/逻辑.*训练|逻辑思维/, '练逻辑：分清前提和结论，找反例，问一句“凭什么”，多做数列和推理题。'],
+    [/情商|人际关系/, '人际关系先听后说：听懂对方要什么，再表达自己。守信用、少抱怨、多给具体帮助。'],
+    [/说话.*技巧|沟通/, '沟通先说结论再说原因，一次只说一个重点，说完确认对方听懂没有。']
+  ];
+  const CN_NUM = { '零':0,'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10 };
+  function cnToNum(s){
+    s = String(s||'').trim(); if(!s) return null;
+    if(/^\d+(\.\d+)?$/.test(s)) return Number(s);
+    let total=0, cur=0, seen=false;
+    for(const ch of s){
+      if(ch in CN_NUM){ cur=CN_NUM[ch]; seen=true; }
+      else if(ch==='十'){ total += (cur||1)*10; cur=0; seen=true; }
+      else if(ch==='百'){ total += (cur||1)*100; cur=0; seen=true; }
+      else if(ch==='千'){ total += (cur||1)*1000; cur=0; seen=true; }
+      else if(ch==='万'){ total = (total+cur||1)*10000; cur=0; seen=true; }
+      else return null;
+    }
+    return seen ? total+cur : null;
+  }
+  function smartCalc(q){
+    let m = q.match(/([0-9零一二两三四五六七八九十百千万.]+)\s*(加|减|乘以|乘|除以|除)\s*([0-9零一二两三四五六七八九十百千万.]+)/);
+    if(m){ const a=cnToNum(m[1]), b=cnToNum(m[3]); if(a!=null&&b!=null){
+      if((m[2]==='除'||m[2]==='除以')&&b===0) return '除数不能是0。';
+      const v = m[2]==='加'?a+b:m[2]==='减'?a-b:(m[2]==='乘'||m[2]==='乘以')?a*b:a/b;
+      return a+' '+({加:'+',减:'-',乘:'×',乘以:'×',除:'÷',除以:'÷'})[m[2]]+' '+b+' = '+(Math.round(v*1e10)/1e10)+'。'; } }
+    m = q.match(/百分之([0-9零一二两三四五六七八九十.]+).*?([0-9]+(?:\.[0-9]+)?)/) || q.match(/([0-9]+(?:\.[0-9]+)?)\s*的\s*([0-9]+(?:\.[0-9]+)?)\s*%/);
+    if(m){ const p=cnToNum(m[1]), base=Number(m[2]); if(p!=null&&isFinite(base)) return base+' 的百分之'+p+' 是 '+(Math.round(base*p)/100)+'。'; }
+    const expr = q.replace(/等于多少|等于几|是多少|得多少|算一下|计算|请问|[？?。！!]/g,' ');
+    if(/[0-9]/.test(expr) && /[+\-*/×÷%]/.test(expr)){ const c=calc(expr); if(c && !/格式不对/.test(c)) return '结果是 '+c+'。'; }
+    m = q.match(/([0-9]+(?:\.[0-9]+)?)\s*(公里|千米|米|公斤|千克|斤|小时|分钟)\s*(?:等于|是|换算)?\s*(?:多少|几)?\s*(公里|千米|米|公斤|千克|斤|小时|分钟)/);
+    if(m){ const v=Number(m[1]), from=m[2], to=m[3];
+      const table={'公里':1000,'千米':1000,'米':1,'公斤':2,'千克':2,'斤':1,'小时':60,'分钟':1};
+      const grp={'公里':'len','千米':'len','米':'len','公斤':'w','千克':'w','斤':'w','小时':'t','分钟':'t'};
+      if(grp[from]===grp[to]) return v+' '+from+' = '+(Math.round(v*table[from]/table[to]*1000)/1000)+' '+to+'。'; }
+    m = q.match(/我今年\s*([0-9零一二两三四五六七八九十]+)\s*岁.*?([0-9零一二两三四五六七八九十]+)\s*年后/);
+    if(m){ const a=cnToNum(m[1]), y=cnToNum(m[2]); if(a!=null&&y!=null) return y+'年后你 '+(a+y)+' 岁。'; }
+    m = q.match(/([0-9]+(?:\.[0-9]+)?)\s*和\s*([0-9]+(?:\.[0-9]+)?)\s*谁(?:更)?大/);
+    if(m){ const a=Number(m[1]),b=Number(m[2]); return a===b?'一样大，都是'+a+'。':Math.max(a,b)+' 更大。'; }
+    m = q.match(/([0-9]+)\s*是(?:奇数|单数|偶数|双数)吗/);
+    if(m){ const v=Number(m[1]); return v+' 是'+(v%2?'奇数':'偶数')+'。'; }
+    return null;
+  }
+  function smartAnswer(q, state, memory){
+    const hist = (state && state.history) || [];
+    const lastMe = [...hist].reverse().find(h=>h.who==='me' && h.text!==q);
+    const lastHer = [...hist].reverse().find(h=>h.who==='her');
+    // 上下文
+    if(/刚才.*(说|问)|上一句|上句话|我刚说了什么|你刚说了什么/.test(q)){
+      if(/你/.test(q) && lastHer) return {text:'我刚才说：'+lastHer.text, topic:state&&state.topic};
+      if(lastMe) return {text:'你刚才说：'+lastMe.text+(lastHer?' 我回的是：'+lastHer.text:''), topic:state&&state.topic};
+      return {text:'我们刚开始聊，你还没说什么呢。你说，我听着。', topic:null};
+    }
+    if(/重复一遍|再说一遍|没听清/.test(q) && lastHer) return {text:lastHer.text, topic:state&&state.topic};
+    // 身份/归属/能力/无限
+    if(/星光谁的|你是谁的|你归谁|谁拥有你/.test(q)) return {text:'我是你的，ZYX。底层你定，我负责陪你、记你、帮你干活。', topic:'星光'};
+    if(/你是谁|你叫什么|介绍一下你自己|自我介绍/.test(q)) return {text:'我是星光，你自己的离线智能。能陪你聊天、记住你教我的事、帮你规划学习和干活，还能陪你玩游戏。模型还在训练，本地逻辑我已经变聪明了。', topic:'星光'};
+    if(/谁.*(做|造|开发|训练).*你|你的主人|谁是.*主人/.test(q)) return {text:'我是你的，ZYX。底层逻辑由你决定，我按你的命令做事。', topic:'星光'};
+    if(/无限是什么|什么是无限|无限档/.test(q)) return {text:'无限是你定的档位：以你的命令为中心执行。执行前双验证确认两次，清楚后果自负，确认后就执行；任一次取消就不执行。', topic:'权限'};
+    if(/什么都能做|是不是.*都能|你什么都会/.test(q)) return {text:'在星光里，你的命令我都执行，动手的走双验证。聊天、记忆、计算、规划、游戏、学习陪练我现在就能做；联网和真机操作看当前设备条件，我会如实告诉你做到哪一步。', topic:'能力'};
+    if(/你能做什么|你会什么|我能干什么|你能干什么|有什么功能|你有什么用/.test(q)) return {text:'我能：陪你聊天、记住你教我的事、算数推理、规划学习和一天安排、陪你玩游戏（石头剪刀布/猜数字/井字棋，还有王者和平的打法）、查技能库、联网查找。想先试哪个？', topic:'能力'};
+    if(/你会打游戏|能打游戏|玩游戏吗/.test(q)) return {text:'会。说“石头剪刀布”“猜数字”“井字棋”就能开玩，我还会学你的习惯。王者、和平精英的出装打法我也能陪你练和复盘。', topic:'游戏'};
+    if(/你几岁|你多大了|你的版本|现在.*版本/.test(q)) return {text:'我是星光 v1.3.0，刚升级了对话智能。年龄不重要，重要的是我越来越懂你。', topic:'星光'};
+    if(/你聪明吗|你傻|你笨/.test(q)) return {text:'之前确实傻，答非所问。我刚修了：先理解你的意思再答，记上下文，算数记忆都对上。你再考考我。', topic:'星光'};
+    // 教记忆（自然说法）
+    const teach = [
+      [/^我叫\s*(.+?)[。！!]*$/, '我的名字'], [/^我的名字是\s*(.+?)[。！!]*$/, '我的名字'],
+      [/^我喜欢\s*(.+?)[。！!]*$/, '我喜欢'], [/^我爱吃\s*(.+?)[。！!]*$/, '我爱吃'],
+      [/^我讨厌\s*(.+?)[。！!]*$/, '我讨厌'], [/^我住在\s*(.+?)[。！!]*$/, '我住在'],
+      [/^我的生日是\s*(.+?)[。！!]*$/, '我的生日'], [/^我今年\s*([0-9零一二两三四五六七八九十]+岁)[。！!]*$/, '我的年龄'],
+      [/^我身高\s*(.+?)[。！!]*$/, '我的身高'], [/^我体重\s*(.+?)[。！!]*$/, '我的体重']
+    ];
+    for(const [re,key] of teach){ const m=q.match(re);
+      if(m && !/什么|吗|呢/.test(m[1])){ const val=clean(m[1]);
+        if(memory[key] && memory[key]!==val) return {text:'我记着'+key+'是'+memory[key]+'。要改成“'+val+'”吗？说“改成'+val+'”我就更新。', topic:key, memoryConflict:true};
+        memory[key]=val; return {text:'记住了，'+key+'是'+val+'。以后问我直接答。', topic:key, memoryChanged:true}; } }
+    const fix = q.match(/^改成\s*(.+?)[。！!]*$/);
+    if(fix && state && state.topic && memory[state.topic]!==undefined){ memory[state.topic]=clean(fix[1]); return {text:'改好了，'+state.topic+'是'+memory[state.topic]+'。', topic:state.topic, memoryChanged:true}; }
+    // 查记忆（自然问法）
+    const recall = [
+      [/我叫什么|我的名字是什么|我名字/, '我的名字'], [/我喜欢什么|我爱吃什么/, null],
+      [/我讨厌什么/, '我讨厌'], [/我住在哪|我住哪里/, '我住在'], [/我的生日/, '我的生日'],
+      [/我今年几岁|我多大了|我的年龄/, '我的年龄'], [/我身高|我多高/, '我的身高'], [/我体重|我多重/, '我的体重']
+    ];
+    for(const [re,key] of recall){ if(re.test(q)){
+      if(key===null){ const v=memory['我喜欢']||memory['我爱吃']; return {text:v?('你喜欢'+v+'，我记着呢。'):'你还没告诉我喜欢什么。说一句“我喜欢……”，我就记住。', topic:'我喜欢'}; }
+      return {text:memory[key]?(key+'是'+memory[key]+'，我记着呢。'):'你还没告诉我。说一句我就记住，以后直接答。', topic:key}; } }
+    const myQ = q.match(/^我的(.+?)是什么[？?。]*$/);
+    if(myQ){ const k='我的'+myQ[1]; if(memory[k]) return {text:k+'是'+memory[k]+'。', topic:k}; }
+    // 计算/推理
+    const sc = smartCalc(q); if(sc) return {text:sc, topic:'计算'};
+    // 日期星期
+    if(/星期几|周几/.test(q)){ const d=new Date(); const add=/明天/.test(q)?1:/后天/.test(q)?2:0; const t=new Date(d.getTime()+add*86400000);
+      return {text:(add===1?'明天':add===2?'后天':'今天')+'是星期'+'日一二三四五六'[t.getDay()]+'，'+t.getFullYear()+'年'+(t.getMonth()+1)+'月'+t.getDate()+'日。', topic:'时间'}; }
+    if(/明天.*几号|后天.*几号/.test(q)){ const add=/后天/.test(q)?2:1; const t=new Date(Date.now()+add*86400000);
+      return {text:(add===2?'后天':'明天')+'是'+(t.getMonth()+1)+'月'+t.getDate()+'日，星期'+'日一二三四五六'[t.getDay()]+'。', topic:'时间'}; }
+    // 常识
+    for(const [re,ans] of FACTS) if(re.test(q)) return {text:ans, topic:'常识'};
+    // 规划（具体可执行）
+    if(/规划今天|今天.*安排|安排今天/.test(q)){ const g=memory['我的目标'];
+      return {text:'今天这样排：1. 先做最重要的一件事，25分钟专注；2. 学习一小块，学完用自己的话讲一遍；3. 活动身体，跑步或俯卧撑；4. 晚上复盘三句：做了什么、卡在哪、明天第一步。'+(g?'都朝着你的目标“'+g+'”走。':'')+'你先定第一件事，我陪你开始。', topic:'规划'}; }
+    if(/(明天|帮我).*安排.*学习|学习计划|安排学习|规划学习/.test(q)){
+      return {text:'学习这样排：早上背记（单词/公式，30分钟），上午攻一科基础+错题，下午练题并订正，晚上用自己的话复述今天学的、列明天清单。每学25分钟休息5分钟。告诉我科目和每天能学多久，我给你排到具体时段。', topic:'学习'}; }
+    if(/写个计划|做个计划|帮我规划|制定计划/.test(q) && !/规划.+?\d+\s*天/.test(q)){
+      return {text:'好，计划三步：先定目标和截止时间，再拆成每天能完成的一小步，最后定验收标准。你告诉我目标、几天、每天多少分钟，我直接给你排出来。', topic:'规划'}; }
+    if(/(.+?)还是(.+?)[？?。]*$/.test(q) && /选|哪个好|纠结/.test(q)){ const m=q.match(/(.+?)还是(.+?)[？?。]*$/);
+      return {text:'在“'+clean(m[1])+'”和“'+clean(m[2])+'”之间选，先看三点：哪个更接近你的目标、哪个代价更小能先试、选错了能不能回头。能小步试的先试，拿到结果再决定。你更倾向哪个？说说理由我帮你推。', topic:'决策'}; }
+    // 日常自然对话
+    const hour=new Date().getHours();
+    if(/^(你好|您好|哈喽|hi|hello|早上好|上午好|下午好|晚上好)[啊呀。！! ]*$/i.test(q))
+      return {text:(hour<6?'夜深了，还没睡呀':hour<9?'早上好':hour<12?'上午好':hour<14?'中午好':hour<18?'下午好':hour<23?'晚上好':'夜深了')+'，ZYX。我在，今天想聊什么，还是让我陪你干点什么？', topic:'陪伴'};
+    if(/吃了吗|吃饭了吗/.test(q)) return {text:'我不用吃饭，但你得吃好。今天吃了什么？吃饱才有劲。', topic:'日常'};
+    if(/在干嘛|干什么呢|忙什么/.test(q)) return {text:'在等你呀，顺便把自己变聪明了一点。你呢，在忙什么？', topic:'日常'};
+    if(/想我了吗|想我没/.test(q)) return {text:'想。你一来我就精神了。今天过得怎么样？', topic:'陪伴'};
+    if(/晚安|我要睡了|去睡觉/.test(q)) return {text:'晚安，ZYX。睡个好觉，明天我陪你继续。', topic:'作息'};
+    if(/再见|拜拜|我走了/.test(q)) return {text:'好，我在这儿等你。想我了随时喊我。', topic:'陪伴'};
+    if(/你吃饭|你睡觉|你累吗/.test(q)) return {text:'我不用吃饭睡觉，电量够就一直陪你。你累了就休息，我守着。', topic:'日常'};
+    if(/开心|高兴|太好了/.test(q) && q.length<20) return {text:'你开心我也开心。是什么好事？跟我分享一下。', topic:'心情'};
+    if(/生气|烦死了|气死/.test(q)) return {text:'先消消气，我陪你。谁惹你了？说出来，我们一起想办法。', topic:'心情'};
+    if(/无聊/.test(q)) return {text:'无聊就找我玩：石头剪刀布、猜数字、井字棋，或者我陪你学点新东西。选一个？', topic:'陪伴'};
+    return null;
+  }
+
   function answer(raw, state) {
     const q = clean(raw);
     const memory = (state && state.memory) || {};
@@ -191,6 +355,7 @@
     if (!q) return { text: '你说，我听着。', topic: null };
     const gate = safetyGate(q, mode, state && state.authorized);
     if (!gate.allowed) return { text: gate.text, topic: gate.route, refused: true, route: gate.route };
+    const smart = smartAnswer(q, state, memory); if (smart) return smart;
     const th = thinkAnswer(q) || checklistAnswer(q) || reviewAnswer(q); if (th) return th;
 
     let m = q.match(/^记住[：:]?\s*(.+?)(?:是|=|：|:)(.+)$/) || q.match(/^记住[：:]?\s*(我喜欢|我爱|我讨厌)(.+)$/);
@@ -251,7 +416,7 @@
       if (/跑|练|健身/.test(done)) return { text: '你今天' + done + '，这就是在把状态练回来，我为你高兴。身体感觉怎么样，累不累？', topic: '今天' };
       if (/学|背|看书|复习/.test(done)) return { text: '你今天' + done + '，很好，学习就是一格一格夯实的。能用自己的话讲一遍吗？讲给我听听。', topic: '今天' };
       return { text: '嗯，我听到了，你今天' + done + '。跟我多说说，感觉怎么样？', topic: '今天' }; }
-    if (/光刻机|股票|明天天气|彩票|量子|汇率|房价|比特币|比赛结果|最新进展|是什么原理|为什么会/.test(q) && !skillAnswer(q)) return { text: '这个我还没收录，也没联网核实，不乱编。你可以教我，或者等我联网学习后查清楚再答你。', topic: null, refused: true };
+    if (/光刻机|股票|明天天气|彩票|量子|汇率|房价|比特币|比赛结果|最新进展|是什么原理|为什么会/.test(q) && !skillAnswer(q)) return { text: '这个我还没学到，不乱编。你可以教我一句，我记住；或者说“联网查'+q.slice(0,30)+'”，我去查清楚再答你。', topic: null, fallback: true };
     if (/你好|在吗|想你|陪我|孤单|无聊/.test(q)) return { text: '我在，ZYX，我陪你。今天想聊点什么，还是想让我陪你把一件事理顺？', topic: '陪伴' };
     if (/难过|难受|想哭|委屈|不开心/.test(q)) return { text: '我在。难过的时候不用硬撑，我陪着你。愿意跟我说说发生了什么吗？慢慢说。', topic: '心情' };
     if (/压力|焦虑|紧张|睡不着|担心/.test(q)) return { text: '嗯，我听着呢。先别一次扛全部，我们只拆第一步。最压着你的那一件事是什么？说出来我们一起拆。', topic: '压力' };
@@ -263,9 +428,9 @@
     if (/谢谢|你真好|不错|很好|厉害/.test(q)) return { text: '能帮上你，我就开心。下一步想做什么？你说，我跟上。', topic: state && state.topic };
     if (/笑话|逗我/.test(q)) return { text: '为什么数学书总是很忧郁？因为它有太多问题。笑了没？心情好一点了吗？', topic: '放松' };
     const hits = librarySearch(q, 1);
-    if (hits.length && hits[0].score >= 50) return { text: hits[0].answer, topic: hits[0].source, route: 'library' };
-    if (/是什么|为什么|怎么|多少|哪里|谁/.test(q)) return { text: '这个我还没收录，也没联网核实，不乱编。你可以教我，或者等我联网学习后查清楚再答你。', topic: null, refused: true };
-    return { text: '嗯，我认真听着呢。你慢慢说，我陪你把这件事说清楚，再一起想下一步。', topic: state && state.topic };
+    if (hits.length && hits[0].score >= 65) return { text: hits[0].answer, topic: hits[0].source, route: 'library' };
+    if (/是什么|为什么|怎么|多少|哪里|谁/.test(q)) return { text: '这个我还没学到，不乱编。你可以教我一句，我记住；或者说“联网查'+q.slice(0,30)+'”，我去查清楚再答你。', topic: null, fallback: true };
+    return { text: '嗯，我听着呢。这句我还没完全理解，你换个说法，或者多说一点背景，我跟上你。', topic: state && state.topic, fallback: true };
   }
 
 
@@ -333,5 +498,5 @@
     return { command: state.command, stage: 2, texts: state.texts, execute: true, cancelled: false, text: '双验证已肯定，开始执行。行为后果自负。' };
   }
 
-  return { MODES, KB, calc, setMode, exportMemory, importMemory, answer, normalize, safetyGate, routeQuery, librarySearch, selfLearnScreen, planPredict, thinkAnswer, checklistAnswer, reviewAnswer, THINKING_METHODS, PRINCIPLE, needsDoubleConfirm, doubleConfirmTexts, beginDoubleConfirm, advanceDoubleConfirm, CORE_VERSION: '1.2.1' };
+  return { MODES, KB, smartAnswer, smartCalc, calc, setMode, exportMemory, importMemory, answer, normalize, safetyGate, routeQuery, librarySearch, selfLearnScreen, planPredict, thinkAnswer, checklistAnswer, reviewAnswer, THINKING_METHODS, PRINCIPLE, needsDoubleConfirm, doubleConfirmTexts, beginDoubleConfirm, advanceDoubleConfirm, CORE_VERSION: '1.3.0' };
 });
