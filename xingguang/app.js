@@ -74,11 +74,22 @@
     mode = r.mode; save(); paintMode(); add(r.text, 'her'); speak(r.text);
     return r;
   }
+  // 双验证确认：两次都肯定才执行，任一次取消不执行；清楚提示后果自负
+  function doubleConfirm(command) {
+    let st = Core.beginDoubleConfirm(command);
+    st = Core.advanceDoubleConfirm(st, confirm(st.texts[0]));
+    if (st.cancelled) return false;
+    st = Core.advanceDoubleConfirm(st, confirm(st.texts[1]));
+    return !!st.execute;
+  }
   function send(raw) {
     const text = String(raw || input.value || '').trim();
     if (!text) return;
     add(text, 'me');
     input.value = '';
+    if (Core.needsDoubleConfirm(text, mode) && !doubleConfirm(text)) {
+      add('已取消，未执行。', 'her'); setState('idle', '我在，陪你聊天'); return;
+    }
     setEmotion(text);
     setState('thinking', '星光思考中…');
     const typing = add('', 'her typing', false);
@@ -120,7 +131,7 @@
       return;
     }
     if (cmd.action === 'clearChat') {
-      if (confirm('只清空聊天记录，记忆保留。确认吗？')) {
+      if (doubleConfirm('清空聊天记录（记忆保留）')) {
         history = []; chat.innerHTML = ''; save();
         add('聊天已清空，记忆还在。我们继续。', 'her'); speak('聊天已清空，记忆还在。');
       }
@@ -129,7 +140,7 @@
     if (cmd.action === 'setMode') {
       add(String(raw).trim(), 'me');
       let authorized = false;
-      if (cmd.confirm && mode !== '无限') authorized = confirm('无限权限需要 ZYX 明确授权。确认开启吗？');
+      if (cmd.confirm && mode !== '无限') authorized = doubleConfirm('开启无限档');
       applyMode(cmd.mode, authorized);
       return;
     }
@@ -150,7 +161,7 @@
   document.querySelectorAll('.modes button').forEach(b => b.onclick = () => {
     const next = b.dataset.mode;
     let authorized = false;
-    if (next === '无限' && mode !== '无限') authorized = confirm('无限权限需要 ZYX 明确授权。确认开启吗？');
+    if (next === '无限' && mode !== '无限') authorized = doubleConfirm('开启无限档');
     applyMode(next, authorized);
   });
   document.getElementById('voiceToggle').onclick = () => {
@@ -158,7 +169,7 @@
     if (!voiceOn) stopSpeak();
   };
   document.getElementById('clearBtn').onclick = () => {
-    if (!confirm('只清空聊天记录，记忆保留。确认吗？')) return;
+    if (!doubleConfirm('清空聊天记录（记忆保留）')) return;
     history = []; chat.innerHTML = ''; save();
     add('聊天已清空，记忆还在。我们继续。', 'her');
   };
@@ -170,7 +181,7 @@
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-memory-v1.2.0.json';
+    a.download = 'xingguang-memory-v1.2.1.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('记忆已导出，共 ' + Object.keys(memory).length + ' 条。', 'her');
@@ -178,6 +189,7 @@
   document.getElementById('importFile').addEventListener('change', async e => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
+    if (!doubleConfirm('导入记忆文件并覆盖当前记忆')) { e.target.value = ''; add('已取消，未执行。', 'her'); return; }
     try {
       const r = Core.importMemory(await file.text());
       memory = r.memory;

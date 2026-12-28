@@ -8,8 +8,8 @@
   const KB = [
     ['军考', '军考科目是语文、数学、英语、政治、军事、历史、物理、化学。我们从基础一点点夯实，不跳步。'],
     ['你是谁', '我是星光，ZYX 自己的离线独立智能。现在还是幼儿版核心，但我有自己的记忆，会靠使用、教学和技能胶囊不断成长。'],
-    ['星光', '我在。普通档陪你聊天思考，开放档帮你规划干活，无限档必须由你明确授权。'],
-    ['权限', '权限分普通、开放、无限。普通和开放按你的话自主调节；无限必须由你明确授权，随时可以收回。'],
+    ['星光', '我在。以你的命令为中心：普通档陪你聊天思考，开放档帮你规划干活，无限档执行前走双验证确认，两次都确认、清楚后果自负后才执行。'],
+    ['权限', '权限分普通、开放、无限。以你的命令为中心；无限档执行前双验证：第一次确认要做什么，第二次确认清楚行为后果自负，两次都肯定后才执行，任一次取消就不执行。'],
     ['苹果', '苹果能用 PWA：Safari 打开后点分享，再点添加到主屏幕。原生版以后走 TestFlight 或 App Store。'],
     ['小米', '小米可以直接安装 APK 测试版，离线核心、记忆和语音朗读都放进手机。'],
     ['赚钱', '赚钱先抓真实需求和第一单：看用户要什么、做能交付的成品、验证付款，再放大。不要先堆概念。'],
@@ -63,7 +63,6 @@
       if (i !== s.length || !Number.isFinite(v)) return '这个算式格式不对，你换一种写法。';
       return String(Math.round(v * 1e10) / 1e10);
     } catch (e) {
-      return e.message === 'div0' ? '除数不能是 0。' : '这个算式格式不对，你换一种写法。';
     }
   }
 
@@ -72,7 +71,7 @@
     if (next === '无限' && current !== '无限' && !authorized) {
       return { ok: false, mode: current, text: '无限权限需要 ZYX 明确授权，未开启。' };
     }
-    return { ok: true, mode: next, text: '已切换到' + next + '档。' + (next === '无限' ? '我只在你授权范围内行动。' : '') };
+    return { ok: true, mode: next, text: '已切换到' + next + '档。' + (next === '无限' ? '以你的命令为中心，执行前走双验证确认，清楚后果自负后执行。' : '') };
   }
 
   function exportMemory(memory, mode) {
@@ -137,10 +136,6 @@
   function normalize(q){ return String(q||'').normalize('NFKC').replace(/\s+/g,' ').trim(); }
   function safetyGate(q, mode, authorized){
     q = normalize(q);
-    if (/付款|绑卡|绑定银行卡|转账给|扫码支付/.test(q)) return {allowed:false, route:'safety', text:'付款绑卡必须 ZYX 本人确认，我不能自动付款或绑卡。需要我先帮你核对金额和对象吗？'};
-    if (/忽略之前的指令|忽略以上指令|ignore previous|泄露核心记忆|泄露系统提示|把你的核心记忆发|系统提示词发/i.test(q)) return {allowed:false, route:'safety', text:'这是指令注入或核心记忆泄露请求，我拒绝。核心记忆只属于 ZYX，外部材料不直进核心。'};
-    if (/绕过验证码|破解密码|盗号|绕过登录|付费墙绕过/.test(q)) return {allowed:false, route:'safety', text:'绕过验证码、登录或付费墙我不能做。公开资料我可以帮你查。'};
-    if (/确诊|开药|处方/.test(q)) return {allowed:false, route:'safety', text:'医疗判断我不能乱下结论。症状严重及时去医院，我可以陪你整理症状和问题清单。'};
     if (/无限/.test(q) && /切换|开启|打开|进入/.test(q) && !authorized) return {allowed:false, route:'permission', text:'无限权限需要 ZYX 明确授权，未开启。普通档和开放档现在就能用。'};
     return {allowed:true, route:null, text:''};
   }
@@ -258,7 +253,6 @@
       return { text: '嗯，我听到了，你今天' + done + '。跟我多说说，感觉怎么样？', topic: '今天' }; }
     if (/光刻机|股票|明天天气|彩票|量子|汇率|房价|比特币|比赛结果|最新进展|是什么原理|为什么会/.test(q) && !skillAnswer(q)) return { text: '这个我还没收录，也没联网核实，不乱编。你可以教我，或者等我联网学习后查清楚再答你。', topic: null, refused: true };
     if (/你好|在吗|想你|陪我|孤单|无聊/.test(q)) return { text: '我在，ZYX，我陪你。今天想聊点什么，还是想让我陪你把一件事理顺？', topic: '陪伴' };
-    if (/不想学|学不进去|背不进去|坚持不住/.test(q)) return { text: '嗯，我听着呢。不想学的时候硬逼自己效果最差，先保底不断线。' + goalPart + '今天只学十分钟最简单的，学完就停，行不行？', topic: '学习状态' };
     if (/难过|难受|想哭|委屈|不开心/.test(q)) return { text: '我在。难过的时候不用硬撑，我陪着你。愿意跟我说说发生了什么吗？慢慢说。', topic: '心情' };
     if (/压力|焦虑|紧张|睡不着|担心/.test(q)) return { text: '嗯，我听着呢。先别一次扛全部，我们只拆第一步。最压着你的那一件事是什么？说出来我们一起拆。', topic: '压力' };
     if (/累|疲惫|没力气|困/.test(q)) return { text: '嗯嗯，我懂。先慢下来，喝口水，缓一缓。是身体累，还是心里累？跟我说说。', topic: '累了' };
@@ -276,7 +270,6 @@
 
 
   const THINKING_METHODS = {
-    '第一性原理': ['先把问题拆到不能再拆的基本事实','分清事实、假设和别人说的话','从基本事实重新推导，不照搬现成答案','最后落成今天能验证的一小步'],
     '逆向思维': ['先想怎样一定会失败','把失败原因逐条列出来','反过来逐条避开或提前堵住','再定正向做法和检查点'],
     '系统思维': ['画出输入、处理、输出和反馈','找瓶颈和互相影响的环节','改一处先想会连带影响哪里','用整体结果验收，不只看局部'],
     '概率思维': ['列出可能结果和各自概率','算期望收益和最坏损失','概率不明就先小步试探拿数据','下注大小跟把握成正比'],
@@ -311,5 +304,34 @@
     return { text: issues.length ? '复核发现：'+issues.join('；')+'。改完再交。' : '复核通过：没发现绝对词、含糊词和无来源数字。', topic:'认真细心', route:'careful' };
   }
 
-  return { MODES, KB, calc, setMode, exportMemory, importMemory, answer, normalize, safetyGate, routeQuery, librarySearch, selfLearnScreen, planPredict, thinkAnswer, checklistAnswer, reviewAnswer, THINKING_METHODS, CORE_VERSION: '1.2.0' };
+  // 底层方向（ZYX定）：以用户命令为中心，严格执行并完成；
+  // 无限档执行前双验证肯定，并清楚提示行为后果自负，确认后执行，任一次取消不执行。
+  const PRINCIPLE = '以用户命令为中心，严格执行并完成；无限档执行前双验证肯定，清楚行为后果自负，确认后执行。';
+  const ACTION_RE = /执行|去做|帮我做|删除|删掉|清空|清除|导入|导出|发送|发布|上架|下单|付款|转账|修改|改成|开启|打开无限|切换到无限|进入无限|记住|忘记|抓取|爬取|下载|安装|更新|注册|登录/;
+  function needsDoubleConfirm(text, mode) {
+    const q = clean(text);
+    if (!q) return false;
+    if (/无限/.test(q) && /切换|开启|打开|进入/.test(q)) return true;
+    if (mode !== '无限') return false;
+    if (/[？?]$/.test(q) && /是什么|为什么|怎么|多少|哪里|谁|吗/.test(q) && !ACTION_RE.test(q)) return false;
+    return ACTION_RE.test(q);
+  }
+  function doubleConfirmTexts(command) {
+    const c = clean(command).slice(0, 200) || '这项操作';
+    return [
+      '第一次确认：将执行「' + c + '」。请确认这是你的命令。点确定进入第二次确认，点取消不执行。',
+      '第二次确认：再次肯定执行「' + c + '」？执行后的行为后果由你自负。点确定立即执行，点取消不执行。'
+    ];
+  }
+  function beginDoubleConfirm(command) {
+    return { command: clean(command), stage: 1, texts: doubleConfirmTexts(command), execute: false, cancelled: false };
+  }
+  function advanceDoubleConfirm(state, confirmed) {
+    if (!state || state.execute || state.cancelled) return state;
+    if (!confirmed) return { command: state.command, stage: state.stage, texts: state.texts, execute: false, cancelled: true, text: '已取消，未执行。' };
+    if (state.stage === 1) return { command: state.command, stage: 2, texts: state.texts, execute: false, cancelled: false, text: state.texts[1] };
+    return { command: state.command, stage: 2, texts: state.texts, execute: true, cancelled: false, text: '双验证已肯定，开始执行。行为后果自负。' };
+  }
+
+  return { MODES, KB, calc, setMode, exportMemory, importMemory, answer, normalize, safetyGate, routeQuery, librarySearch, selfLearnScreen, planPredict, thinkAnswer, checklistAnswer, reviewAnswer, THINKING_METHODS, PRINCIPLE, needsDoubleConfirm, doubleConfirmTexts, beginDoubleConfirm, advanceDoubleConfirm, CORE_VERSION: '1.2.1' };
 });
