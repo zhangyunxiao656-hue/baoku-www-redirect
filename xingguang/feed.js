@@ -20,6 +20,13 @@
     if (!t) return null;
     if (/^(喂养学习|喂养|喂我|导入学习|导入文件)$/.test(t)) return { kind: 'open' };
     if (/^(喂养库|学了多少|喂了多少|学习库)$/.test(t)) return { kind: 'list' };
+    if (/^(记忆列表|查看记忆|我的记忆|记忆管理)$/.test(t)) return { kind: 'memlist' };
+    let dm = t.match(/^删除喂养[:：]?\s*(.+)$/); if (dm) return { kind: 'delfeed', body: dm[1].trim() };
+    if (/^(清空喂养库|删光喂养)$/.test(t)) return { kind: 'clearfeed' };
+    dm = t.match(/^删除记忆[:：]?\s*(.+)$/); if (dm) return { kind: 'delmem', body: dm[1].trim() };
+    dm = t.match(/^权限[:：]?\s*(喂养|召回|联网|唤醒|看图|朗读)\s*(开|关)$/);
+    if (dm) return { kind: 'perm', body: dm[1], on: dm[2] === '开' };
+    if (/^(权限|权限开关|查看权限)$/.test(t)) return { kind: 'perms' };
     let m = t.match(/^(?:学|喂|学习|喂养|记住这段|存进记忆|记下来)[:：\s]\s*([\s\S]+)$/);
     if (m) {
       const body = m[1].trim();
@@ -120,6 +127,48 @@
       text: list.length ? '喂养库' + list.length + '条、共' + chars + '字，最近学了：' + titles + '。直接问里面的内容，我就答。'
         : '喂养库还是空的。发「学：文本」、直接发链接，或点「喂养学习」选文件，我就学。' };
   }
+
+  // ---- 记忆查看/删除 ----
+  function listFeed(storage) {
+    return loadFeed(storage).map((e, i) => ({ i, title: e.title, source: e.source,
+      chars: (e.text || '').length, at: e.at }));
+  }
+  function deleteFeed(storage, key) {
+    const list = loadFeed(storage);
+    const k = String(key || '').trim();
+    let idx = /^\d+$/.test(k) ? Number(k) - 1 : list.findIndex(e => e.title.includes(k) || k.includes(e.title));
+    if (idx < 0 || idx >= list.length) return { ok: false, reply: '没找到这条喂养。说「记忆列表」看编号，再「删除喂养：编号」。' };
+    const gone = list.splice(idx, 1)[0];
+    saveFeed(storage, list);
+    return { ok: true, gone, total: list.length, reply: '删了《' + gone.title + '》，喂养库剩' + list.length + '条。' };
+  }
+  function clearFeed(storage) {
+    const n = loadFeed(storage).length;
+    saveFeed(storage, []);
+    return { ok: true, total: 0, reply: '喂养库清空了，原来' + n + '条全删。' };
+  }
+  // ---- 权限开关: 全部在星光里, 存本机 ----
+  const PERM_KEY = 'xg_perm';
+  const PERM_NAMES = { feed: '喂养', recall: '召回', online: '联网', wake: '唤醒', vision: '看图', voice: '朗读' };
+  const PERM_DEFAULT = { feed: true, recall: true, online: true, wake: true, vision: true, voice: true };
+  function loadPerm(storage) {
+    let p = {};
+    try { p = JSON.parse(storage.getItem(PERM_KEY) || '{}'); } catch (e) { p = {}; }
+    return Object.assign({}, PERM_DEFAULT, p);
+  }
+  function savePerm(storage, p) { try { storage.setItem(PERM_KEY, JSON.stringify(p)); } catch (e) {} return p; }
+  function setPerm(storage, nameZh, on) {
+    const key = Object.keys(PERM_NAMES).find(k => PERM_NAMES[k] === nameZh) || nameZh;
+    if (!(key in PERM_DEFAULT)) return { ok: false, reply: '没有这个权限。能开关：喂养、召回、联网、唤醒、看图、朗读。' };
+    const p = loadPerm(storage); p[key] = !!on; savePerm(storage, p);
+    return { ok: true, perm: p, reply: PERM_NAMES[key] + '已' + (on ? '开' : '关') + '。' };
+  }
+  function permText(storage) {
+    const p = loadPerm(storage);
+    return '权限开关：' + Object.keys(PERM_NAMES).map(k => PERM_NAMES[k] + (p[k] ? '开' : '关')).join('、') +
+      '。改法：「权限：联网关」这样说，或在设置里点。档位（普通/开放/无限）也在设置里。';
+  }
   const USAGE = '喂我这样：\n1. 发「学：」加一段文本\n2. 直接发链接，我抓下来学\n3. 点下面选文件（txt/md/json/csv/html）\n学完直接问我里面的内容。说「喂养库」看学了多少。';
-  return { KEY, parseFeed, extractUrl, cleanText, chunksOf, loadFeed, learn, recall, feedStats, USAGE };
+  return { KEY, parseFeed, extractUrl, cleanText, chunksOf, loadFeed, learn, recall, feedStats, USAGE,
+    listFeed, deleteFeed, clearFeed, PERM_NAMES, PERM_DEFAULT, loadPerm, savePerm, setPerm, permText };
 });

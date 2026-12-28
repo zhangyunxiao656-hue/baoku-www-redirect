@@ -24,6 +24,7 @@
   localStorage.removeItem('xg_avatar');
   const Act = window.XingguangAct;
   const Feed = window.XingguangFeed;
+  let perm = Feed ? Feed.loadPerm(localStorage) : { feed: true, recall: true, online: true, wake: true, vision: true, voice: true };
   let mem4 = null, crossedDay = false;
   try { if (Act) { mem4 = Act.loadMem(localStorage); crossedDay = Act.touchDay(mem4).crossed; Act.saveMem(localStorage, mem4); } } catch (e) {}
   try { if (window.XingguangGame) { XingguangGame.autoTrain({ memory }, 50); save(); } } catch (e) {}
@@ -103,10 +104,10 @@
     setTimeout(async () => {
       let r = null;
       try {
-        if (window.XingguangCrawl && XingguangCrawl.isCrawlIntent(text)) {
+        if (perm.online && window.XingguangCrawl && XingguangCrawl.isCrawlIntent(text)) {
           const c = await XingguangCrawl.fetchPage(text, { maxChars: mode === '普通' ? 500 : 900 });
           r = { text: c.answer, topic: '爬取' };
-        } else if (window.XingguangOnlineSearch && XingguangOnlineSearch.classifyIntent(text).needsOnline) {
+        } else if (perm.online && window.XingguangOnlineSearch && XingguangOnlineSearch.classifyIntent(text).needsOnline) {
           const s = await XingguangOnlineSearch.search(text, { mode, authorized: mode === '无限',
             localFallback: q => Core.answer(q, { memory, mode, topic, history: history.slice(-20) }).text });
           r = { text: s.answer, topic: '联网查找' };
@@ -120,7 +121,7 @@
           let alt = null;
           if (window.XingguangGame) { try { alt = XingguangGame.answer(text, st); } catch (e) { alt = null; } }
           if (!alt && window.XingguangBoost) { try { alt = XingguangBoost.answer(text, { memory, mode, topic, authorized: mode === '无限' }); } catch (e) { alt = null; } }
-          if (!alt && Feed) { try { alt = Feed.recall(localStorage, text); } catch (e) { alt = null; } }
+          if (!alt && Feed && perm.recall) { try { alt = Feed.recall(localStorage, text); } catch (e) { alt = null; } }
           if (!alt && window.XingguangFrontier) { try { alt = XingguangFrontier.answer(text, st); } catch (e) { alt = null; } }
           if (alt && alt.text) r = alt;
         }
@@ -150,8 +151,8 @@
       replyHer(q.length ? '干活队列' + q.length + '件：' + q.map(x => x.body + '（' + x.status + '）').join('；') : '干活队列空的，派活给我：干活：xxx');
       return true;
     }
-    if (a.type === 'vision') { replyHer(a.text); document.getElementById('imgFile').click(); return true; }
-    if (a.type === 'wake') { startWake(); replyHer(a.text); return true; }
+    if (a.type === 'vision') { if (!perm.vision) { replyHer('看图权限关着。说「权限：看图开」打开。'); return true; } replyHer(a.text); document.getElementById('imgFile').click(); return true; }
+    if (a.type === 'wake') { if (!perm.wake) { replyHer('唤醒权限关着。说「权限：唤醒开」打开。'); return true; } startWake(); replyHer(a.text); return true; }
     if (a.type === 'memstats') {
       const s = mem4 ? Act.memStats(mem4) : null;
       replyHer(s ? '四层记忆在本机：身份' + s.identity + '条、经历' + s.episodic + '条、知识' + s.semantic + '条、做法' + s.procedural + '条，陪你第' + s.days + '天，跨天不忘。' : '记忆还没建好。');
@@ -170,9 +171,24 @@
     const f = Feed.parseFeed(text);
     if (!f) {
       // 强召回: 问的正是喂过的内容, 直接答
-      try { const hit = Feed.recall(localStorage, text); if (hit && hit.score >= 0.6) { replyHer(hit.text); return true; } } catch (e) {}
+      try { const hit = perm.recall ? Feed.recall(localStorage, text) : null; if (hit && hit.score >= 0.6) { replyHer(hit.text); return true; } } catch (e) {}
       return false;
     }
+    if (f.kind === 'perms') { replyHer(Feed.permText(localStorage)); return true; }
+    if (f.kind === 'perm') { const r = Feed.setPerm(localStorage, f.body, f.on); perm = Feed.loadPerm(localStorage); if (f.body === '朗读') { voiceOn = f.on; save(); paintVoice(); } paintPerms(); replyHer(r.reply); return true; }
+    if (f.kind === 'memlist') { replyHer(memListText()); paintMemList(); return true; }
+    if (f.kind === 'delfeed') { if (!doubleConfirm('删除喂养：' + f.body)) { replyHer('已取消，未执行。'); return true; } replyHer(Feed.deleteFeed(localStorage, f.body).reply); paintMemList(); return true; }
+    if (f.kind === 'clearfeed') { if (!doubleConfirm('清空全部喂养库')) { replyHer('已取消，未执行。'); return true; } replyHer(Feed.clearFeed(localStorage).reply); paintMemList(); return true; }
+    if (f.kind === 'delmem') {
+      if (!doubleConfirm('删除记忆：' + f.body)) { replyHer('已取消，未执行。'); return true; }
+      let done = false;
+      if (memory[f.body] !== undefined) { delete memory[f.body]; done = true; }
+      if (mem4) { ['identity', 'semantic'].forEach(l => { if (mem4[l][f.body] !== undefined) { delete mem4[l][f.body]; done = true; } }); Act.saveMem(localStorage, mem4); }
+      save(); paintMemList();
+      replyHer(done ? '记忆「' + f.body + '」删了。' : '没找到记忆「' + f.body + '」。说「记忆列表」看有哪些。');
+      return true;
+    }
+    if (!perm.feed) { replyHer('喂养权限关着。说「权限：喂养开」打开，我再学。'); return true; }
     if (f.kind === 'open') { replyHer(Feed.USAGE); document.getElementById('feedFile').click(); return true; }
     if (f.kind === 'list') { replyHer(Feed.feedStats(localStorage).text); return true; }
     if (f.kind === 'text') { learnAndReply(f.body, '文本'); return true; }
@@ -204,6 +220,56 @@
       } catch (err) { replyHer('《' + file.name + '》没读出来，换 txt/md/json/csv/html 试试。'); }
     }
   });
+
+  function memListText() {
+    const feeds = Feed ? Feed.listFeed(localStorage) : [];
+    const keys = Object.keys(memory);
+    let t = '喂养库' + feeds.length + '条' + (feeds.length ? '：' + feeds.map(e => (e.i + 1) + '.《' + e.title + '》' + e.chars + '字').join('；') : '') +
+      '。\n记忆' + keys.length + '条' + (keys.length ? '：' + keys.map(k => k + '是' + memory[k]).join('；') : '') +
+      '。\n删法：「删除喂养：编号」「删除记忆：名字」「清空喂养库」，删前双验证。设置里也能点删。';
+    return t;
+  }
+  function paintPerms() {
+    document.querySelectorAll('[data-perm]').forEach(b => {
+      const k = b.dataset.perm;
+      b.textContent = Feed.PERM_NAMES[k] + '：' + (perm[k] ? '开' : '关');
+      b.classList.toggle('on', !!perm[k]);
+    });
+  }
+  function paintMemList() {
+    const box = document.getElementById('memList');
+    if (!box || !Feed) return;
+    box.innerHTML = '';
+    const feeds = Feed.listFeed(localStorage);
+    if (!feeds.length && !Object.keys(memory).length) { box.textContent = '还没有喂养和记忆。'; return; }
+    feeds.forEach(e => {
+      const row = document.createElement('div'); row.className = 'memRow';
+      const span = document.createElement('span'); span.textContent = (e.i + 1) + '.《' + e.title + '》' + e.chars + '字';
+      const del = document.createElement('button'); del.textContent = '删';
+      del.onclick = () => { if (doubleConfirm('删除喂养：《' + e.title + '》')) { Feed.deleteFeed(localStorage, String(e.i + 1)); paintMemList(); add('删了《' + e.title + '》。', 'her'); } };
+      row.appendChild(span); row.appendChild(del); box.appendChild(row);
+    });
+    Object.keys(memory).forEach(k => {
+      const row = document.createElement('div'); row.className = 'memRow';
+      const span = document.createElement('span'); span.textContent = k + '是' + memory[k];
+      const del = document.createElement('button'); del.textContent = '删';
+      del.onclick = () => { if (doubleConfirm('删除记忆：' + k)) { delete memory[k]; save(); paintMemList(); add('记忆「' + k + '」删了。', 'her'); } };
+      row.appendChild(span); row.appendChild(del); box.appendChild(row);
+    });
+  }
+  document.querySelectorAll('[data-perm]').forEach(b => b.onclick = () => {
+    const k = b.dataset.perm;
+    Feed.setPerm(localStorage, Feed.PERM_NAMES[k], !perm[k]);
+    perm = Feed.loadPerm(localStorage);
+    if (k === 'voice') { voiceOn = perm.voice; save(); paintVoice(); }
+    paintPerms();
+    add(Feed.PERM_NAMES[k] + '已' + (perm[k] ? '开' : '关') + '。', 'her');
+  });
+  const clearFeedBtn = document.getElementById('clearFeedBtn');
+  if (clearFeedBtn) clearFeedBtn.onclick = () => {
+    if (!doubleConfirm('清空全部喂养库')) return;
+    add(Feed.clearFeed(localStorage).reply, 'her'); paintMemList();
+  };
   const feedBtn = document.getElementById('feedFileBtn');
   if (feedBtn) feedBtn.addEventListener('change', e => {
     const main = document.getElementById('feedFile');
@@ -305,7 +371,7 @@
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-memory-v1.5.0.json';
+    a.download = 'xingguang-memory-v1.6.0.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('记忆已导出，共 ' + Object.keys(memory).length + ' 条。', 'her');
@@ -454,14 +520,14 @@
   /* ===== 设置抽屉：形象/权限/朗读/导出导入/清空收纳 ===== */
   const drawer = document.getElementById('drawer');
   const scrim = document.getElementById('scrim');
-  function openDrawer(){ drawer.hidden = false; scrim.hidden = false; }
+  function openDrawer(){ drawer.hidden = false; scrim.hidden = false; paintPerms(); paintMemList(); }
   function closeDrawer(){ drawer.hidden = true; scrim.hidden = true; }
   document.getElementById('settingsBtn').onclick = openDrawer;
   document.getElementById('drawerClose').onclick = closeDrawer;
   scrim.onclick = closeDrawer;
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
 
-  paintMode(); paintVoice();
+  paintMode(); paintVoice(); paintPerms(); paintMemList();
   if (history.length) history.slice(-30).forEach(h => add(h.text, h.who, false));
   else add('ZYX，我是星光。点麦克风就能和我说话，也能打字聊。', 'her');
   if (crossedDay && mem4) add('新的一天，我记得昨天的事。四层记忆都在本机，陪你第' + mem4.meta.days + '天。', 'her');
