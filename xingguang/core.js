@@ -389,6 +389,8 @@
     if (!q) return { text: '你说，我听着。', topic: null };
     const gate = safetyGate(q, mode, state && state.authorized);
     if (!gate.allowed) return { text: gate.text, topic: gate.route, refused: true, route: gate.route };
+    const inj0 = ((state && state.injectedMemory) || []).filter(e => e && e.key && e.value && q.includes(e.key)).slice(0, 3);
+    if (inj0.length) return { text: '我记着呢：' + inj0.map(e => e.key + '：' + e.value + '（' + (e.layerName || '记忆') + '·' + (e.source || '本机记忆') + '）').join('；') + '。', topic: '注入记忆', route: 'injected-memory', injected: inj0.length };
     const smart = smartAnswer(q, state, memory); if (smart) return smart;
     const th = thinkAnswer(q) || checklistAnswer(q) || reviewAnswer(q); if (th) return th;
 
@@ -461,6 +463,13 @@
     if (/睡觉|晚安|作息/.test(q)) return { text: '规律作息是根基，睡好明天才有劲。要不要我陪你定个明天的起床和第一件事？', topic: '作息' };
     if (/谢谢|你真好|不错|很好|厉害/.test(q)) return { text: '能帮上你，我就开心。下一步想做什么？你说，我跟上。', topic: state && state.topic };
     if (/笑话|逗我/.test(q)) return { text: '为什么数学书总是很忧郁？因为它有太多问题。笑了没？心情好一点了吗？', topic: '放松' };
+    // v2.1.0 P0: 注入记忆(≤3条带来源)真正进作答,不再只传不用
+    const inj = (state && state.injectedMemory) || [];
+    const strong = inj.filter(e => e && e.value && ((e.key && q.includes(e.key)) || e.score >= 6)).slice(0, 3);
+    if (strong.length && /是什么|为什么|怎么|多少|哪里|谁|记得|还记得|我的|目标|计划|安排/.test(q)) {
+      const lines = strong.map(e => (e.key ? e.key + '：' : '') + e.value + '（' + (e.layerName || '记忆') + '·' + (e.source || '本机记忆') + '）');
+      return { text: '我记着呢：' + lines.join('；') + '。', topic: '注入记忆', route: 'injected-memory', injected: strong.length };
+    }
     const hits = librarySearch(q, 1);
     if (hits.length && hits[0].score >= 65) return { text: hits[0].answer, topic: hits[0].source, route: 'library' };
     if (/是什么|为什么|怎么|多少|哪里|谁/.test(q)) return { text: '这个我还没学到，不乱编。你可以教我一句，我记住；或者说“联网查'+q.slice(0,30)+'”，我去查清楚再答你。', topic: null, fallback: true };

@@ -72,23 +72,54 @@
       checksum: { state: checksum(JSON.stringify(state)), knowledge: checksum(JSON.stringify(knowledge)) } };
   }
   function snapshotText(storage, version) { return JSON.stringify(snapshot(storage, version), null, 2); }
-  // 快照还原: which='all'|'state'|'knowledge',只还原指定段,另一段不动;校验和不对拒绝
+  // 快照还原 v2.1.0 原子性: 先全量校验(两段校验和/键白名单/值类型),再备份旧值,
+  // 写临时键回读核对后才换正式键;任一步失败回滚到备份,不半写。which只还原指定段。
   function restore(storage, snap, which) {
     if (!snap || snap.app !== 'xingguang-snapshot' || snap.schema !== 1) return { ok: false, reason: '不是星光快照' };
     which = which || 'all';
-    const done = [];
-    for (const seg of ['state', 'knowledge']) {
-      if (which !== 'all' && which !== seg) continue;
+    const segs = ['state', 'knowledge'].filter(seg => which === 'all' || which === seg);
+    // 阶段1: 全量校验,校验不过一个字节都不写
+    for (const seg of segs) {
       const data = snap[seg] || {};
+      if (typeof data !== 'object' || Array.isArray(data)) return { ok: false, reason: seg + '段格式不对,拒绝还原' };
       if (snap.checksum && snap.checksum[seg] !== checksum(JSON.stringify(data)))
-        return { ok: false, reason: seg + '段校验和不对,拒绝还原', done };
+        return { ok: false, reason: seg + '段校验和不对,拒绝还原' };
       const allowed = seg === 'state' ? STATE_KEYS : KNOWLEDGE_KEYS;
-      // 先清该段旧键再写,保证还原后与快照一致;另一段键绝不碰
-      allowed.forEach(k => { if (storage.removeItem) storage.removeItem(k); });
-      Object.entries(data).forEach(([k, v]) => { if (allowed.includes(k)) storage.setItem(k, v); });
-      done.push(seg);
+      for (const [k, v] of Object.entries(data)) {
+        if (!allowed.includes(k)) return { ok: false, reason: seg + '段含非法键' + k + ',拒绝还原' };
+        if (typeof v !== 'string') return { ok: false, reason: seg + '段键' + k + '值非字符串,拒绝还原' };
+      }
     }
-    return { ok: true, restored: done };
+    // 阶段2: 备份现值
+    const backup = {};
+    segs.forEach(seg => { (seg === 'state' ? STATE_KEYS : KNOWLEDGE_KEYS).forEach(k => { backup[k] = storage.getItem(k); }); });
+    const rollback = () => { Object.entries(backup).forEach(([k, v]) => {
+      try { if (v == null) { if (storage.removeItem) storage.removeItem(k); } else storage.setItem(k, v); } catch (e) {} }); };
+    try {
+      // 阶段3: 写临时键并回读核对
+      for (const seg of segs) {
+        const data = snap[seg] || {};
+        for (const [k, v] of Object.entries(data)) {
+          storage.setItem(k + '__xg_tmp', v);
+          if (storage.getItem(k + '__xg_tmp') !== v) throw new Error('回读不一致:' + k);
+        }
+      }
+      // 阶段4: 换正式键(清旧+写新),清临时键
+      for (const seg of segs) {
+        const allowed = seg === 'state' ? STATE_KEYS : KNOWLEDGE_KEYS;
+        const data = snap[seg] || {};
+        allowed.forEach(k => { if (storage.removeItem) storage.removeItem(k); });
+        Object.entries(data).forEach(([k, v]) => storage.setItem(k, v));
+        Object.keys(data).forEach(k => { if (storage.removeItem) storage.removeItem(k + '__xg_tmp'); });
+      }
+    } catch (e) {
+      // 失败: 清临时键+回滚正式键到备份
+      segs.forEach(seg => (seg === 'state' ? STATE_KEYS : KNOWLEDGE_KEYS).forEach(k => {
+        try { if (storage.removeItem) storage.removeItem(k + '__xg_tmp'); } catch (err) {} }));
+      rollback();
+      return { ok: false, reason: '还原失败已回滚:' + e.message, rolledBack: true };
+    }
+    return { ok: true, restored: segs, atomic: true };
   }
   function restoreText(storage, text, which) {
     let snap; try { snap = JSON.parse(text); } catch (e) { return { ok: false, reason: 'JSON解析失败' }; }

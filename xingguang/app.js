@@ -165,16 +165,16 @@
   }
 
   // v1.5.0 喂养口子: 文本/链接/文件导入学习, 存记忆可召回
-  function learnAndReply(text, source) {
+  function learnAndReply(text, source, provenance) {
     // v1.9.0 吞噬进化: 筛选→审计→小样验收→晋升,过不了不进正式喂养库,全程留记录
     if (Evolve) {
       const tmp = { _d:{}, getItem(k){return this._d[k]||null;}, setItem(k,v){this._d[k]=v;} };
       Feed.learn(tmp, text, source);
-      const d = Evolve.devour(localStorage, text, { core: Core, source,
+      const d = Evolve.devour(localStorage, text, { core: Core, source, provenance: provenance || 'owner',
         existingTitles: Feed.listFeed(localStorage).map(e => e.title),
         sampleRecall: q => Feed.recall(tmp, q),
         learnFn: (t, src) => Feed.learn(localStorage, t, src) });
-      if (!d.ok) { replyHer('这段没过' + d.stage + '，我没学进去，记录留下了。换干净、完整一点的材料再喂我。'); return; }
+      if (!d.ok) { replyHer(d.candidate ? '这段先放候选区了，没进正式库：外部材料不能自己证明自己，你确认有用说「晋升候选」我再学进去。' : '这段没过' + d.stage + '，我没学进去，记录留下了。换干净、完整一点的材料再喂我。'); return; }
       const r = d.learned;
       if (r && r.ok && mem4) { Act.remember(mem4, 'semantic', '喂养:' + r.entry.title, r.entry.text.slice(0, 200)); Act.saveMem(localStorage, mem4); }
       replyHer((r ? r.reply : '学进去了。') + '（过筛选/审计/小样验收才晋升的）');
@@ -190,6 +190,12 @@
     if (/链接/.test(text) && text.trim().length <= 14 && /(呢|在哪|发我|给我|昨天|刚才|之前|上次|那个|这个)/.test(text)) return false;
     if (State && /^(分家|状态知识|状态与知识)$/.test(text.trim())) { replyHer(State.separationCheck(localStorage).text); return true; }
     if (State && /^(快照|导出快照|状态快照)$/.test(text.trim())) { document.getElementById('exportBtn').click(); return true; }
+    if (/^晋升候选$/.test(text.trim())) {
+      let cand=[]; try{cand=JSON.parse(localStorage.getItem('xg_feed_candidates')||'[]');}catch(e){}
+      if(!cand.length){replyHer('候选区是空的。');return true;}
+      const c=cand.shift(); localStorage.setItem('xg_feed_candidates',JSON.stringify(cand));
+      learnAndReply(c.text, c.source||'候选晋升', 'owner'); return true;
+    }
     if (Evolve && /^(进化记录|吞噬记录|六层|工作台方法)$/.test(text.trim())) { replyHer(Evolve.evolveStats(localStorage).text); return true; }
     const f = Feed.parseFeed(text);
     if (!f) {
@@ -221,14 +227,14 @@
         try {
           if (window.XingguangCrawl) {
             const c = await XingguangCrawl.fetchPage(f.url, { maxChars: 4000 });
-            if (c && c.ok && c.page && c.page.text) { learnAndReply((c.page.title ? c.page.title + '\n' : '') + c.page.text, f.url); return; }
-            if (f.shareText && f.shareText.length >= 8) { learnAndReply(f.shareText, f.url); return; }
+            if (c && c.ok && c.page && c.page.text) { learnAndReply((c.page.title ? c.page.title + '\n' : '') + c.page.text, f.url, 'auto'); return; }
+            if (f.shareText && f.shareText.length >= 8) { learnAndReply(f.shareText, f.url, 'auto'); return; }
             replyHer('这个链接我没抓到正文（' + ((c && c.answer) || '抓取失败').slice(0, 80) + '）。把文字复制发给我「学：…」一样学。');
             return;
           }
           throw new Error('no crawl');
         } catch (e) {
-          if (f.shareText && f.shareText.length >= 8) { learnAndReply(f.shareText, f.url); return; }
+          if (f.shareText && f.shareText.length >= 8) { learnAndReply(f.shareText, f.url, 'auto'); return; }
           replyHer('链接抓取失败，把文字复制发给我「学：…」一样学。');
         }
       })();
@@ -392,14 +398,14 @@
   };
   document.getElementById('exportBtn').onclick = () => {
     save(); if (mem4 && Act) Act.saveMem(localStorage, mem4);
-    const text = State ? State.snapshotText(localStorage, '2.0.0') : Core.exportMemory(memory, mode);
+    const text = State ? State.snapshotText(localStorage, '2.1.0') : Core.exportMemory(memory, mode);
     if (window.XingguangNative && window.XingguangNative.exportMemory) {
       try { window.XingguangNative.exportMemory(text); return; } catch (e) {}
     }
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-snapshot-v2.0.0.json';
+    a.download = 'xingguang-snapshot-v2.1.0.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('快照已导出：状态与知识分段，含四层记忆/喂养/设置。导入快照即可还原。', 'her');

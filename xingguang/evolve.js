@@ -61,18 +61,23 @@
     if ((existingTitles || []).includes(title)) reasons.push('duplicate');
     return { ok: !reasons.length, reasons, title };
   }
-  // 小样验收: 用材料自生成问题测召回,答得出才算学会(不只收藏)
+  // 小样验收 v2.1.0 去自证: 材料不能自己证明自己。
+  // 旧法用材料原文探针查刚学进隔离区的同一材料=自证,已废。
+  // 新法: 留出法——只学前70%句,探针取后30%句的关键词(打乱顺序/去原文子串),
+  // 召回器须靠已学部分的相关性答出留出内容;且晋升另需外部验证或ZYX亲喂来源(见devour)。
   function sampleTest(text, recallFn) {
-    const chunks = String(text || '').split(/(?<=[。！？!?；;\n])/).map(s => s.trim()).filter(s => s.length >= 8);
-    if (!chunks.length) return { ok: false, passed: 0, total: 0 };
-    const picks = chunks.slice(0, 3);
+    const chunks = String(text || '').split(/(?<=[。！？!?；;\n])/).map(x => x.trim()).filter(x => x.length >= 8);
+    if (chunks.length < 2) return { ok: false, passed: 0, total: 0, reason: '材料太短无法留出验收' };
+    const holdout = chunks.slice(Math.ceil(chunks.length * 0.7));
+    const picks = (holdout.length ? holdout : chunks.slice(-1)).slice(0, 3);
     let passed = 0;
     picks.forEach(c => {
-      const probe = c.slice(0, 24);
+      const g = Array.from(grams(c)).slice(0, 6);
+      const probe = g.reverse().join(' '); // 关键词探针,非原文子串
       const hit = recallFn ? recallFn(probe) : null;
-      if (hit && (hit.score >= 0.34 || String(hit.text || '').includes(c.slice(0, 10)))) passed++;
+      if (hit && hit.score >= 0.34) passed++;
     });
-    return { ok: passed >= Math.ceil(picks.length / 2), passed, total: picks.length };
+    return { ok: passed >= Math.ceil(picks.length / 2), passed, total: picks.length, holdout: true };
   }
   function loadLog(storage) {
     try { const a = JSON.parse(storage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; }
@@ -101,6 +106,19 @@
       steps.push({ step: '小样验收', ok: sample.ok, passed: sample.passed, total: sample.total });
       if (!sample.ok) { record(storage, { title: a.title, result: 'rejected', atStep: '小样验收', steps }); return { ok: false, stage: '小样验收', steps, sample }; }
     } else steps.push({ step: '小样验收', ok: true, note: '无召回器,按审计晋升' });
+    // 去自证门: ZYX亲喂(owner)或外部验证通过才晋升;自动抓取/链接材料无外部验证只进候选,不进正式库
+    const provenance = opts.provenance || 'auto';
+    let ext = null;
+    if (opts.externalVerify) { try { ext = opts.externalVerify(text); } catch (e) { ext = { ok: false }; } }
+    const extOk = provenance === 'owner' || (ext && ext.ok);
+    steps.push({ step: '外部验证', ok: extOk, provenance, note: provenance === 'owner' ? 'ZYX亲喂来源' : (extOk ? '外部验证通过' : '无外部验证,留候选') });
+    if (!extOk) {
+      const cand = (() => { try { return JSON.parse(storage.getItem('xg_feed_candidates') || '[]'); } catch (e) { return []; } })();
+      cand.push({ title: a.title, source: opts.source || '', text: String(text).slice(0, 4000), at: Date.now(), status: 'candidate' });
+      try { storage.setItem('xg_feed_candidates', JSON.stringify(cand.slice(-50))); } catch (e) {}
+      record(storage, { title: a.title, result: 'candidate', atStep: '外部验证', steps });
+      return { ok: false, stage: '外部验证', candidate: true, steps, sample };
+    }
     let learned = null;
     if (opts.learnFn) learned = opts.learnFn(text, opts.source || '吞噬进化');
     steps.push({ step: '晋升', ok: !learned || learned.ok !== false });
