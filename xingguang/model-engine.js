@@ -14,7 +14,7 @@
   }
   function buildMessages(text, ctx) {
     ctx = ctx || {};
-    var sys = '你是星光，ZYX的独立离线智能。只对ZYX负责，陪他聊天、记他、帮他。回答简短自然、说人话，不编造，不知道就直说。';
+    var sys = '以用户命令为中心，严格执行并完成；只对用户负责；无限档执行前双验证肯定，清楚行为后果自负，确认后执行。';
     var inj = (ctx.injectedMemory || []).slice(0, 3);
     if (inj.length) {
       sys += '\n相关记忆(最多3条):\n' + inj.map(function (m) {

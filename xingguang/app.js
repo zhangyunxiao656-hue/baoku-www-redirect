@@ -58,26 +58,26 @@
     if (window.XingguangNative && window.XingguangNative.stopSpeak) {
       try { window.XingguangNative.stopSpeak(); } catch (e) {}
     }
-    setState('idle', '我在，陪你聊天');
+    setState('idle', '只对用户负责');
   }
   function speak(text) {
-    if (!voiceOn) { setState('idle', '我在，陪你聊天'); return; }
+    if (!voiceOn) { setState('idle', '只对用户负责'); return; }
     setState('speaking', '星光正在说话…');
     clearTimeout(speakTimer);
     const estMs = Math.min(16000, Math.max(1200, String(text).length * 190));
-    speakTimer = setTimeout(() => setState('idle', '我在，陪你聊天'), estMs);
+    speakTimer = setTimeout(() => setState('idle', '只对用户负责'), estMs);
     if (window.XingguangNative && window.XingguangNative.speak) {
       try { window.XingguangNative.speak(text); return; } catch (e) {}
     }
     try {
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'zh-CN'; u.rate = 1.05; u.pitch = 1.08;
-      u.onend = () => { clearTimeout(speakTimer); setState('idle', '我在，陪你聊天'); };
+      u.onend = () => { clearTimeout(speakTimer); setState('idle', '只对用户负责'); };
       u.onerror = u.onend;
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     } catch (e) {}
   }
-  window.__xgSpeakDone = () => { clearTimeout(speakTimer); setState('idle', '我在，陪你聊天'); };
+  window.__xgSpeakDone = () => { clearTimeout(speakTimer); setState('idle', '只对用户负责'); };
 
   function applyMode(next, authorized) {
     const r = Core.setMode(mode, next, authorized);
@@ -99,9 +99,9 @@
     input.value = '';
     if (Feed && handleFeed(text)) return;
     if (Act && handleAction(text)) return;
-    if (window.XingguangOwn) { const ow = XingguangOwn.handle(text, localStorage); if (ow) { add(ow.text, 'her'); speak(ow.text); setState('idle', '我在，陪你聊天'); return; } }
+    if (window.XingguangOwn) { const ow = XingguangOwn.handle(text, localStorage); if (ow) { add(ow.text, 'her'); speak(ow.text); setState('idle', '只对用户负责'); return; } }
     if (Core.needsDoubleConfirm(text, mode) && !doubleConfirm(text)) {
-      add('已取消，未执行。', 'her'); setState('idle', '我在，陪你聊天'); return;
+      add('已取消，未执行。', 'her'); setState('idle', '只对用户负责'); return;
     }
     setEmotion(text);
     if (/^模型[:：]/.test(text)) {
@@ -162,7 +162,7 @@
     }, 260);
   }
 
-  function replyHer(text) { add(text, 'her'); speak(text); setState('idle', '我在，陪你聊天'); }
+  function replyHer(text) { add(text, 'her'); speak(text); setState('idle', '只对用户负责'); }
   function handleAction(text) {
     if (/无限画布|打开画布|^画布$/.test(text.trim())) { window.open('canvas.html', '_blank', 'noopener'); replyHer('无限画布打开了：节点连线排分镜，启蒙模板已备，导出生成包给视频线。'); return true; }
     const a = Act.parseAction(text);
@@ -378,7 +378,7 @@
     if (cmd.action === 'voiceOn' || cmd.action === 'voiceOff') {
       voiceOn = cmd.action === 'voiceOn'; save(); paintVoice();
       add(voiceOn ? '朗读已打开。' : '朗读已关闭。', 'her');
-      if (voiceOn) speak('朗读已打开。'); else setState('idle', '我在，陪你聊天');
+      if (voiceOn) speak('朗读已打开。'); else setState('idle', '只对用户负责');
       return;
     }
     if (cmd.action === 'clearChat') {
@@ -426,14 +426,14 @@
   };
   document.getElementById('exportBtn').onclick = () => {
     save(); if (mem4 && Act) Act.saveMem(localStorage, mem4);
-    const text = State ? State.snapshotText(localStorage, '2.5.0') : Core.exportMemory(memory, mode);
+    const text = State ? State.snapshotText(localStorage, '2.7.0') : Core.exportMemory(memory, mode);
     if (window.XingguangNative && window.XingguangNative.exportMemory) {
       try { window.XingguangNative.exportMemory(text); return; } catch (e) {}
     }
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-snapshot-v2.5.0.json';
+    a.download = 'xingguang-snapshot-v2.7.0.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('快照已导出：状态与知识分段，含四层记忆/喂养/设置。导入快照即可还原。', 'her');
@@ -469,7 +469,7 @@
     micBtn.querySelector('span').textContent = on ? '听着…' : '说话';
     voiceBar.classList.toggle('live', on);
     if (hint) voiceBar.textContent = hint;
-    setState(on ? 'listening' : 'idle', on ? '星光正在听你说话…' : '我在，陪你聊天');
+    setState(on ? 'listening' : 'idle', on ? '星光正在听你说话…' : '只对用户负责');
   }
   function startListening() {
     if (listening) return;
@@ -598,6 +598,6 @@
 
   paintMode(); paintVoice(); paintPerms(); paintMemList();
   if (history.length) history.slice(-30).forEach(h => add(h.text, h.who, false));
-  else add('ZYX，我是星光。点麦克风就能和我说话，也能打字聊。', 'her');
+  else add('点麦克风就能说话，也能打字聊。', 'her');
   if (crossedDay && mem4) add('新的一天，我记得昨天的事。四层记忆都在本机，陪你第' + mem4.meta.days + '天。', 'her');
 })();

@@ -4,11 +4,11 @@
   root.XingguangState = api;
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  /* v2.6.0 状态/知识分家 + 四层记忆注入(≤3带来源) + 快照还原 + 语音链路。
+  /* v2.7.0 状态/知识分家 + 四层记忆注入(≤3带来源) + 快照还原 + 语音链路。
      状态=当前进度/设置(可丢可重建): mode/voice/topic/history/perm/queue
      知识=技能/记忆(核心资产,只属ZYX): mem4四层/feed喂养/进化记录/胶囊候选
      两类分开存储管理,快照分段,还原一段不动另一段,互不污染。记忆四臂(词法/激活/图扩散/画像)RRF上线。底层ZYX定,小黑只训练。 */
-  const VERSION = '2.6.0';
+  const VERSION = '2.7.0';
   const STATE_KEYS = ['xg_mode', 'xg_voice', 'xg_topic', 'xg_history', 'xg_perm', 'xg_queue', 'xg_boost_store', 'xg_canvas', 'xingguang-model-v62'];
   const KNOWLEDGE_KEYS = ['xg_memory', 'xg_mem4', 'xg_feed', 'xg_feed_candidates', 'xg_evolve_log', 'xg_capsule_candidates', 'xg_boost_memory', 'xg_frontier_facts'];
   const MAX_VALUE = 1000000, MAX_TOTAL = 4000000;
@@ -23,7 +23,7 @@
     for (let i = 0; i + 1 < zh.length; i++) set.add(zh.slice(i, i + 2));
     return set;
   }
-  // 四层记忆注入 v2.6.0: Nebula四臂(词法/激活/图扩散/画像)+RRF,三分数新近×重要×相关,
+  // 四层记忆注入 v2.7.0: Nebula四臂(词法/激活/图扩散/画像)+RRF,三分数新近×重要×相关,
   // 访问强化,superseded降权0.3/invalid强降权留历史,限3带层+来源+why,无关不注入
   function redactMemoryText(text) {
     // 写入/注入前脱敏:手机/身份证/邮箱/密钥样式不进索引与注入,原文不留

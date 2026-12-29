@@ -4,10 +4,10 @@
   root.XingguangOwn = api;
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  /* 星光自研底座 v2.6.0：星光归ZYX、底层ZYX决定，小黑只训练。方法来自公开说明/截图，自行实现，不含他人代码，不用大模型。
+  /* 星光自研底座 v2.7.0：星光归ZYX、底层ZYX决定，小黑只训练。方法来自公开说明/截图，自行实现，不含他人代码，不用大模型。
      炼丹炉闭环:喂资料→候选(未验收不进正式)→小样试炉→验收(>=3有答案覆盖>=2种+1应存疑,全过)→晋升(旧版快照)→复查/回退
      能力:数量比较/中文理解分类/文字分类(字ngram朴素贝叶斯自研)/属性反查链查多条件比较/证明验证/编程实写/造景场景卡。教材上限256问/128答,验收含陌生题+旧题复测遗忘检查。证不了/没把握一律存疑。 */
-  const VERSION = '2.6.0';
+  const VERSION = '2.7.0';
   const FURNACE_LIMITS = { maxQuestions: 256, maxAnswers: 128 };
   const KB_KEY = 'xg_attr_kb', CAND_KEY = 'xg_train_candidate', QA_KEY = 'xg_train_qa', QA_BAK = 'xg_train_qa_backup';
   const CLS_KEY = 'xg_classifier', FURNACE_KEY = 'xg_furnace_candidate', SNAP_KEY = 'xg_base_snapshot', HIST_KEY = 'xg_base_history';

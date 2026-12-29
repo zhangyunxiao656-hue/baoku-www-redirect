@@ -1,25 +1,25 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>星光电脑离线版 v2.6.0 下载</title>
+<title>星光电脑离线版 v2.7.0 下载</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#141735;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px}
 .card{max-width:520px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:32px 28px;backdrop-filter:blur(12px)}
 h1{margin:0 0 8px;font-size:26px}p{color:#cfd3ff;line-height:1.7}
 button{background:#7c6cff;color:#fff;border:0;border-radius:12px;padding:14px 28px;font-size:17px;cursor:pointer}
 #s{margin-top:16px;color:#9fe8b1;min-height:24px}</style></head>
 <body><div class="card">
-<h1>星光 · 电脑离线版 v2.6.0</h1>
-<p>打开本页自动开始下载 zip(约 496KB)。解压后双击 xingguang-pc.html,<br>断网也能用,全部在你电脑 CPU 上跑。星光归 ZYX。</p>
+<h1>星光 · 电脑离线版 v2.7.0</h1>
+<p>打开本页自动开始下载 zip(约 496KB)。解压后双击 xingguang-pc.html,<br>断网也能用,全部在你电脑 CPU 上跑。无身份设定，只留底层准则与只对用户负责。</p>
 <button id="b">下载离线包</button>
 <div id="s">准备中…</div>
 </div>
 <script>
-var N=6,SHA='050cc45e43ed0a17a21b494f161858b6a87a64da5dbfc68855e342d2c84a94d4';
+var N=6,SHA='5da9129aa3094a1819d900f294bf2b8220aaa9b008a220448cc108dee1a7083d';
 async function go(){const s=document.getElementById('s');try{let t='';for(let i=0;i<N;i++){s.textContent='下载中 '+(i+1)+'/'+N;const r=await fetch('pc-parts/part-'+String(i).padStart(2,'0')+'.txt');if(!r.ok)throw new Error(r.status);t+=await r.text();}
 const bin=atob(t);const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
 const h=await crypto.subtle.digest('SHA-256',bytes);const hex=[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('');
 if(hex!==SHA)throw new Error('校验失败');
-const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));a.download='xingguang-pc-v2.6.0-offline.zip';a.click();
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));a.download='xingguang-pc-v2.7.0-offline.zip';a.click();
 s.textContent='校验通过,已开始下载。解压后双击 xingguang-pc.html 就能用。';}catch(e){s.textContent='下载失败:'+e.message+' 点按钮重试。';}}
 document.getElementById('b').onclick=go;go();
 </script></body></html>
