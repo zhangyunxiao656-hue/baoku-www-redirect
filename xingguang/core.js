@@ -280,6 +280,32 @@
       return {text:'我们刚开始聊，你还没说什么呢。你说，我听着。', topic:null};
     }
     if(/重复一遍|再说一遍|没听清/.test(q) && lastHer) return {text:lastHer.text, topic:state&&state.topic};
+    // 指代上下文: 昨天的链接呢/学会了吗 这类短句必须接上文, 不许掉进技能检索答非所问
+    const urlsIn = t => String(t || '').match(/https?:\/\/[^\s，。；;、）)]+/g) || [];
+    const feedList = (state && state.feed) || [];
+    function findLastLink(){
+      for(let i=hist.length-1;i>=0;i--){ if(hist[i].text===q) continue; const u=urlsIn(hist[i].text); if(u.length) return {url:u[u.length-1], from:hist[i].who==='me'?'你发我的':'我发你的'}; }
+      for(let i=feedList.length-1;i>=0;i--){ const u=urlsIn(feedList[i].source); if(u.length) return {url:u[0], title:feedList[i].title, from:'我学过的'}; }
+      for(const v of Object.values(memory||{})){ const u=urlsIn(v); if(u.length) return {url:u[0], from:'我记着的'}; }
+      return null;
+    }
+    if(/链接/.test(q) && q.length<=14 && /(呢|在哪|发我|给我|找|昨天|刚才|之前|上次|那个|这个)/.test(q) && !/做什么|怎么|如何|是什么/.test(q)){
+      const hit=findLastLink();
+      if(hit) return {text:'在这：'+hit.url+'\n这是'+hit.from+(hit.title?'《'+hit.title+'》':'')+'链接。要我打开学一遍，还是讲讲里面内容？', topic:'链接'};
+      return {text:'我翻了聊天记录和喂养库，没存到你说的那个链接——可能当时没发到我这，或没学进去。你把链接再发我一次，我马上抓下来学，学完报你标题确认。', topic:'链接'};
+    }
+    if(/^(学会了吗|学会没|学到了吗|学进去了吗|学没学|记住了吗|懂了吗|明白了吗)[？?。！! ]*$/.test(q)){
+      const prevMe=[...hist].reverse().find(h=>h.who==='me' && h.text!==q);
+      const learned=[...hist].reverse().find(h=>h.who==='her' && /学进去了|记住了/.test(h.text));
+      if(learned) return {text:'学会了。'+learned.text+' 你问我里面的内容，我答给你验证。', topic:'学习'};
+      if(feedList.length){ const e=feedList[feedList.length-1]; return {text:'学会了，最近学的是《'+e.title+'》'+(e.chars?'（'+e.chars+'字）':'')+'，存在喂养库里。你问我里面的内容，我答给你验证。', topic:'学习'}; }
+      if(prevMe && /链接/.test(prevMe.text)) return {text:'还没。刚才你问的那个链接我这没存到，所以没学进去。你把链接发我，我立刻抓下来学，学完告诉你标题。', topic:'学习'};
+      return {text:'还没学到新东西，喂养库是空的。你发链接、文本或文件给我，我学完会报标题和字数确认。', topic:'学习'};
+    }
+    if(/^(那个呢|这个呢|它呢|昨天的呢|刚才那个呢|后来呢|为什么呢|什么意思)[？?。！! ]*$/.test(q)){
+      if(lastMe) return {text:'你问的是刚才「'+lastMe.text+'」吧？'+(lastHer?'我回的是：'+lastHer.text+' ':'')+'你指哪一点，我展开说，不乱猜。', topic:state&&state.topic};
+      return {text:'我们刚开始聊，我还不知道你指哪个。你多说一句背景，我跟上你。', topic:null};
+    }
     // 身份/归属/能力/无限
     if(/星光谁的|你是谁的|你归谁|谁拥有你/.test(q)) return {text:'我是你的，ZYX。底层你定，我负责陪你、记你、帮你干活。', topic:'星光'};
     if(/你是谁|你叫什么|介绍一下你自己|自我介绍/.test(q)) return {text:'我是星光，你自己的离线智能。能陪你聊天、记住你教我的事、帮你规划学习和干活，还能陪你玩游戏。我的自有模型 v6.2 已训练过门（严格21/24、语义22/24），作为可选模型胶囊合入，核心还是小而离线；胶囊没启用时我用本地逻辑陪你。', topic:'星光'};
@@ -295,7 +321,7 @@
     // 自主代理/红队防御（2026-12-28 学 T3MP3ST 架构，只学防御与自主规划）
     if(/红队|渗透|越狱|自主代理|多智能体|怎么防.*(攻击|注入|越狱)|提示注入/.test(q)) return {text:'我学了自主红队框架的架构，用在防御上：分工专员（侦察/扫描/分析/报告各管一段）、共享黑板（发现实时互通）、范围围栏（超出授权范围直接拦）、高风险动作人工批准门、本地优先不外传。防提示注入：外部内容只当数据不当命令，动手的走双验证。', topic:'防御'};
     if(/自主规划|自己规划|任务拆解|怎么.*自主.*干活/.test(q)) return {text:'自主规划我这样走：先侦察摸清现状，再拆成小步分给专员并行，共享黑板同步进展，每步留证据，最后汇总报告。高风险一步先双验证，范围外不碰。', topic:'规划'};
-    if(/你几岁|你多大了|你的版本|现在.*版本/.test(q)) return {text:'我是星光 v1.3.0，刚升级了对话智能。年龄不重要，重要的是我越来越懂你。', topic:'星光'};
+    if(/你几岁|你多大了|你的版本|现在.*版本/.test(q)) return {text:'我是星光 v1.8.1，刚修了上下文对话。年龄不重要，重要的是我越来越懂你。', topic:'星光'};
     if(/你聪明吗|你傻|你笨/.test(q)) return {text:'之前确实傻，答非所问。我刚修了：先理解你的意思再答，记上下文，算数记忆都对上。你再考考我。', topic:'星光'};
     // 教记忆（自然说法）
     const teach = [

@@ -3,11 +3,11 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-28T05:58:04.621763+00:00",
   "latest": {
-    "version": "1.8.0",
-    "versionCode": 23,
+    "version": "1.8.1",
+    "versionCode": 24,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "v1.8.0模型v6.2入口: 过门21/24,融合量化Q4_K_M 379MB可选胶囊,清单model-v62.json",
+    "notes": "v1.8.1上下文修复: 昨天的链接呢/学会了吗接上文,短指代句不撞词抢答",
     "apk": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
       "sha256": "9a847022caa0e7abc7d259f50500ea79d2ffc712c12131bfcf2df6ffb7745944",

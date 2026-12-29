@@ -109,13 +109,13 @@
           r = { text: c.answer, topic: '爬取' };
         } else if (perm.online && window.XingguangOnlineSearch && XingguangOnlineSearch.classifyIntent(text).needsOnline) {
           const s = await XingguangOnlineSearch.search(text, { mode, authorized: mode === '无限',
-            localFallback: q => Core.answer(q, { memory, mode, topic, history: history.slice(-20) }).text });
+            localFallback: q => Core.answer(q, { memory, mode, topic, history: history.slice(-20), feed: Feed ? Feed.listFeed(localStorage) : [] }).text });
           r = { text: s.answer, topic: '联网查找' };
         }
       } catch (e) { r = null; }
       if (!r) {
         // v1.3: 核心先理解意图(记忆/计算/上下文/常识),检索层只在核心兜底时补位,不抢答
-        const st = { memory, mode, topic, history: history.slice(-20) };
+        const st = { memory, mode, topic, history: history.slice(-20), feed: Feed ? Feed.listFeed(localStorage) : [] };
         r = Core.answer(text, st);
         if (r && r.fallback) {
           let alt = null;
@@ -136,6 +136,7 @@
 
   function replyHer(text) { add(text, 'her'); speak(text); setState('idle', '我在，陪你聊天'); }
   function handleAction(text) {
+    if (/无限画布|打开画布|^画布$/.test(text.trim())) { window.open('canvas.html', '_blank'); replyHer('无限画布打开了：节点连线排分镜，启蒙模板已备，导出生成包给视频线。'); return true; }
     const a = Act.parseAction(text);
     if (!a) return false;
     if (a.type === 'service') { window.open(a.url, '_blank'); replyHer(a.text); return true; }
@@ -168,6 +169,9 @@
     replyHer(r.reply);
   }
   function handleFeed(text) {
+    // 指代短句(昨天的链接呢/学会了吗)交给核心接上下文, 不走喂养召回抢答
+    if (/^(学会了吗|学会没|学到了吗|学进去了吗|记住了吗|懂了吗)[？?。！! ]*$/.test(text.trim())) return false;
+    if (/链接/.test(text) && text.trim().length <= 14 && /(呢|在哪|发我|给我|昨天|刚才|之前|上次|那个|这个)/.test(text)) return false;
     const f = Feed.parseFeed(text);
     if (!f) {
       // 强召回: 问的正是喂过的内容, 直接答

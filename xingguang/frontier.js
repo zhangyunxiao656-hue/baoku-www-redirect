@@ -73,6 +73,11 @@
       for (let i = 0; i + 1 < raw.length; i++) { const b = raw.slice(i, i + 2); if (!qwords.has(b)) bigrams.push(b); }
       const sharedChars = new Set([...raw].filter(c => candQ.includes(c)));
       if (cands[0][0] < 0.6 && !bigrams.some(b => candQ.includes(b)) && sharedChars.size < 2) return null;
+      // 短指代句(昨天的链接呢)只撞一个词不算命中, 防答非所问
+      if (raw.length <= 6 && cands[0][0] < 0.6 && bigrams.length) {
+        const shared = bigrams.filter(b => candQ.includes(b)).length;
+        if (shared < Math.ceil(bigrams.length / 2)) return null;
+      }
       return cands[0][2].a;
     }
   }
