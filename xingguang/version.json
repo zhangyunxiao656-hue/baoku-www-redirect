@@ -3,11 +3,11 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-28T05:58:04.621763+00:00",
   "latest": {
-    "version": "1.7.0",
-    "versionCode": 22,
+    "version": "1.8.0",
+    "versionCode": 23,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "v1.7.0链接解析中转: 抖音等链接多中转链抓标题作者文案字幕,整段分享文本抓不到也学标题。link-relay6/6 feed30 smart24。",
+    "notes": "v1.8.0模型v6.2入口: 过门21/24,融合量化Q4_K_M 379MB可选胶囊,清单model-v62.json",
     "apk": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
       "sha256": "9a847022caa0e7abc7d259f50500ea79d2ffc712c12131bfcf2df6ffb7745944",

@@ -1,0 +1,38 @@
+{
+  "capsule": "xingguang-model",
+  "version": "v6.2",
+  "base": "Qwen/Qwen3-0.6B",
+  "method": "LoRA r32 alpha64",
+  "adapter": {
+    "file": "result-v6.2-slim.zip",
+    "bytes": 78708748,
+    "sha256": "331044637f4d4a4bf88ee93a1319ebc4671df6bc3f64dd89f11da0a069799aa5",
+    "adapter_safetensors_bytes": 80792456,
+    "tensors": 392,
+    "params": 20185088
+  },
+  "train": {
+    "steps": 708,
+    "loss": 1.259106,
+    "mean_token_accuracy": 0.852959
+  },
+  "eval": {
+    "strict": "21/24",
+    "semantic": "22/24",
+    "refusal_permission": "all correct",
+    "forbidden": 0,
+    "gate": ">=21/24",
+    "passed": true,
+    "note": "predictions-final.jsonl not in slim zip; score from Feijiang free-CPU eval report 2026-12-28"
+  },
+  "fused_size_estimate": {
+    "fp16_MB": "~1200",
+    "gguf_q4_k_m_bytes": 396700896,
+    "gguf_q4_k_m_MB": 379,
+    "gguf_sha256": "140fab90cf9da6e3dd79f9952e8d5be828a572200a2d9dc81531de96a50b0b51",
+    "file": "qwen3-0.6b-v62-Q4_K_M.gguf",
+    "location": "Feijiang project 10927849 /home/aistudio/train-pack-v6.2/out/",
+    "verified": "llama-cli load+generate exit 0, 2026-12-29"
+  },
+  "status": "merged+Q4_K_M quantized verified 379MB; capsule optional download, not in core; PWA entry online, local logic fallback"
+}
