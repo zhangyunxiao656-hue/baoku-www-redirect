@@ -25,6 +25,7 @@
   const Act = window.XingguangAct;
   const Feed = window.XingguangFeed;
   const Evolve = window.XingguangEvolve;
+  const State = window.XingguangState;
   let perm = Feed ? Feed.loadPerm(localStorage) : { feed: true, recall: true, online: true, wake: true, vision: true, voice: true };
   let mem4 = null, crossedDay = false;
   try { if (Act) { mem4 = Act.loadMem(localStorage); crossedDay = Act.touchDay(mem4).crossed; Act.saveMem(localStorage, mem4); } } catch (e) {}
@@ -116,7 +117,7 @@
       } catch (e) { r = null; }
       if (!r) {
         // v1.3: 核心先理解意图(记忆/计算/上下文/常识),检索层只在核心兜底时补位,不抢答
-        const st = { memory, mode, topic, history: history.slice(-20), feed: Feed ? Feed.listFeed(localStorage) : [], injectedMemory: Evolve ? Evolve.injectMemory(memory, text) : [] };
+        const st = { memory, mode, topic, history: history.slice(-20), feed: Feed ? Feed.listFeed(localStorage) : [], injectedMemory: State && mem4 ? State.injectMem4(mem4, text) : (Evolve ? Evolve.injectMemory(memory, text) : []) };
         r = Core.answer(text, st);
         if (r && r.fallback) {
           let alt = null;
@@ -187,6 +188,8 @@
     // 指代短句(昨天的链接呢/学会了吗)交给核心接上下文, 不走喂养召回抢答
     if (/^(学会了吗|学会没|学到了吗|学进去了吗|记住了吗|懂了吗)[？?。！! ]*$/.test(text.trim())) return false;
     if (/链接/.test(text) && text.trim().length <= 14 && /(呢|在哪|发我|给我|昨天|刚才|之前|上次|那个|这个)/.test(text)) return false;
+    if (State && /^(分家|状态知识|状态与知识)$/.test(text.trim())) { replyHer(State.separationCheck(localStorage).text); return true; }
+    if (State && /^(快照|导出快照|状态快照)$/.test(text.trim())) { document.getElementById('exportBtn').click(); return true; }
     if (Evolve && /^(进化记录|吞噬记录|六层|工作台方法)$/.test(text.trim())) { replyHer(Evolve.evolveStats(localStorage).text); return true; }
     const f = Feed.parseFeed(text);
     if (!f) {
@@ -388,24 +391,31 @@
     add('聊天已清空，记忆还在。我们继续。', 'her');
   };
   document.getElementById('exportBtn').onclick = () => {
-    const text = Core.exportMemory(memory, mode);
+    save(); if (mem4 && Act) Act.saveMem(localStorage, mem4);
+    const text = State ? State.snapshotText(localStorage, '2.0.0') : Core.exportMemory(memory, mode);
     if (window.XingguangNative && window.XingguangNative.exportMemory) {
       try { window.XingguangNative.exportMemory(text); return; } catch (e) {}
     }
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-memory-v1.6.0.json';
+    a.download = 'xingguang-snapshot-v2.0.0.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    add('记忆已导出，共 ' + Object.keys(memory).length + ' 条。', 'her');
+    add('快照已导出：状态与知识分段，含四层记忆/喂养/设置。导入快照即可还原。', 'her');
   };
   document.getElementById('importFile').addEventListener('change', async e => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     if (!doubleConfirm('导入记忆文件并覆盖当前记忆')) { e.target.value = ''; add('已取消，未执行。', 'her'); return; }
     try {
-      const r = Core.importMemory(await file.text());
+      const raw = await file.text();
+      if (State && raw.includes('xingguang-snapshot')) {
+        const rr = State.restoreText(localStorage, raw, 'all');
+        if (!rr.ok) { add('快照还原失败：' + rr.reason, 'her'); e.target.value=''; return; }
+        add('快照已还原（状态+知识），刷新页面生效。', 'her'); e.target.value=''; return;
+      }
+      const r = Core.importMemory(raw);
       memory = r.memory;
       if (r.mode !== '无限') mode = r.mode;
       save(); paintMode();
