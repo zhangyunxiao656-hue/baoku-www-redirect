@@ -99,6 +99,7 @@
     input.value = '';
     if (Feed && handleFeed(text)) return;
     if (Act && handleAction(text)) return;
+    if (window.XingguangOwn) { const ow = XingguangOwn.handle(text, localStorage); if (ow) { add(ow.text, 'her'); speak(ow.text); setState('idle', '我在，陪你聊天'); return; } }
     if (Core.needsDoubleConfirm(text, mode) && !doubleConfirm(text)) {
       add('已取消，未执行。', 'her'); setState('idle', '我在，陪你聊天'); return;
     }
@@ -425,14 +426,14 @@
   };
   document.getElementById('exportBtn').onclick = () => {
     save(); if (mem4 && Act) Act.saveMem(localStorage, mem4);
-    const text = State ? State.snapshotText(localStorage, '2.3.0') : Core.exportMemory(memory, mode);
+    const text = State ? State.snapshotText(localStorage, '2.4.0') : Core.exportMemory(memory, mode);
     if (window.XingguangNative && window.XingguangNative.exportMemory) {
       try { window.XingguangNative.exportMemory(text); return; } catch (e) {}
     }
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-snapshot-v2.3.0.json';
+    a.download = 'xingguang-snapshot-v2.4.0.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('快照已导出：状态与知识分段，含四层记忆/喂养/设置。导入快照即可还原。', 'her');
