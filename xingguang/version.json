@@ -1,13 +1,13 @@
 {
   "app": "xingguang",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T07:36:51.452864+00:00",
+  "generatedAt": "2026-12-29T07:39:34.281532+00:00",
   "latest": {
-    "version": "2.7.0",
-    "versionCode": 32,
+    "version": "2.8.0",
+    "versionCode": 33,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "v2.7.0 身份取消:无身份设定,只留底层准则(以用户命令为中心,严格执行并完成;只对用户负责;无限档双验证肯定,清楚行为后果自负,确认后执行);网页版与电脑离线版同步",
+    "notes": "v2.8.0 自主层:自主规划执行、自筛验收、出去学习全平台公开材料先筛选双源互证晋升、稳定放行门;电脑手机版同步;商城星光AI助手入口可用",
     "apk": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
       "sha256": "9a847022caa0e7abc7d259f50500ea79d2ffc712c12131bfcf2df6ffb7745944",

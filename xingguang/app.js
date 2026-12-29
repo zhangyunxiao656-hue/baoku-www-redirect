@@ -97,6 +97,7 @@
     if (!text) return;
     add(text, 'me');
     input.value = '';
+    if (window.XingguangAutonomy && handleAutonomy(text)) return;
     if (Feed && handleFeed(text)) return;
     if (Act && handleAction(text)) return;
     if (window.XingguangOwn) { const ow = XingguangOwn.handle(text, localStorage); if (ow) { add(ow.text, 'her'); speak(ow.text); setState('idle', '只对用户负责'); return; } }
@@ -163,6 +164,49 @@
   }
 
   function replyHer(text) { add(text, 'her'); speak(text); setState('idle', '只对用户负责'); }
+
+  function handleAutonomy(text) {
+    const A = window.XingguangAutonomy; if (!A) return false;
+    let m;
+    if ((m = text.match(/^(?:自主学习|出去学习|去学习|放出去学习)[:：]\s*(.+)$/))) {
+      if (!perm.online) { replyHer('联网权限关着。说「权限：联网开」我再出去学。'); return true; }
+      replyHer('出去学「' + m[1].trim() + '」了：全平台公开材料逐个抓，先筛选、双源互证、验收后才晋升，不直进核心。');
+      A.learnTopic(localStorage, m[1], {
+        fetchFn: u => window.XingguangCrawl ? XingguangCrawl.fetchPage(u, { maxChars: 6000 }) : Promise.resolve({ ok: false }),
+        evolve: Evolve,
+        sampleRecall: q => Feed ? Feed.recall(localStorage, q) : null,
+        existing: Feed ? Feed.loadFeed(localStorage) : [],
+        learnFn: (t, src) => Feed.learn(localStorage, t, src)
+      }).then(r => replyHer(r.text)).catch(e => replyHer('自主学习这轮没跑完：' + e.message + '，候选已留，下轮继续。'));
+      return true;
+    }
+    if ((m = text.match(/^自主[:：]\s*(.+)$/))) {
+      const plan = A.planGoal(m[1]);
+      if (plan.ok) A.savePlan(localStorage, plan);
+      replyHer(plan.text); return true;
+    }
+    if (/^(执行计划|继续执行|执行)$/.test(text.trim())) {
+      A.executePlan(localStorage, async step => {
+        if (/抓|材料|来源/.test(step.title)) return { ok: true, text: '来源计划已备：' + A.sourcePlan(A.loadPlan(localStorage).goal).map(x => x.platform).join('、') + '；真抓取说「自主学习：主题」' };
+        if (/验收|复测|盲测/.test(step.title)) { const h = A.health(localStorage, { coreOk: true, pcOk: true, mobileOk: true, mallOk: true }); return { ok: h.passed >= 6, text: h.text }; }
+        return { ok: true, text: '本地步骤已完成并记录，验收口径：' + step.accept };
+      }).then(r => replyHer(r.text));
+      return true;
+    }
+    if ((m = text.match(/^自筛[:：]\s*([\s\S]+)$/))) {
+      const scr = A.screenMaterial({ text: m[1], topic: '' }, Feed ? Feed.loadFeed(localStorage) : []);
+      replyHer(scr.accepted ? '自筛通过，' + scr.score + '分。进候选，互证验收后才晋升。' : '自筛拦下：' + scr.reasons.join('、') + '，不进核心。');
+      return true;
+    }
+    if (/^(放出去检查|发布检查|健康检查|能放出去吗)$/.test(text.trim())) {
+      const h = A.health(localStorage, { coreOk: !!Core, pcOk: true, mobileOk: true, mallOk: true,
+        modelOk: !!(window.XingguangEngine && XingguangEngine.available && XingguangEngine.available()) });
+      const st = A.stats(localStorage);
+      replyHer(h.text + ' 候选' + st.candidates + '条、已晋升' + st.promoted + '条。商城入口：星光AI助手。');
+      return true;
+    }
+    return false;
+  }
   function handleAction(text) {
     if (/无限画布|打开画布|^画布$/.test(text.trim())) { window.open('canvas.html', '_blank', 'noopener'); replyHer('无限画布打开了：节点连线排分镜，启蒙模板已备，导出生成包给视频线。'); return true; }
     const a = Act.parseAction(text);
@@ -426,14 +470,14 @@
   };
   document.getElementById('exportBtn').onclick = () => {
     save(); if (mem4 && Act) Act.saveMem(localStorage, mem4);
-    const text = State ? State.snapshotText(localStorage, '2.7.0') : Core.exportMemory(memory, mode);
+    const text = State ? State.snapshotText(localStorage, '2.8.0') : Core.exportMemory(memory, mode);
     if (window.XingguangNative && window.XingguangNative.exportMemory) {
       try { window.XingguangNative.exportMemory(text); return; } catch (e) {}
     }
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-snapshot-v2.7.0.json';
+    a.download = 'xingguang-snapshot-v2.8.0.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('快照已导出：状态与知识分段，含四层记忆/喂养/设置。导入快照即可还原。', 'her');

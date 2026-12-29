@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>星光代码 v2.7.0</title>
+<title>星光代码 v2.8.0</title>
 <style>
 body{font-family:-apple-system,system-ui,sans-serif;background:#141735;color:#eef;margin:0;padding:16px}
 h1{font-size:20px} p{color:#bbc;font-size:14px}
@@ -14,11 +14,11 @@ button{background:#7c6cff;color:#fff;border:0;border-radius:8px;padding:8px 14px
 </style>
 </head>
 <body>
-<h1>星光 v2.7.0 全部核心代码</h1>
+<h1>星光 v2.8.0 全部核心代码</h1>
 <p>点文件名展开，长按全选复制，或点复制按钮。本页实时读取同目录线上文件，永远是当前版本。无身份设定。底层准则：以用户命令为中心，严格执行并完成；只对用户负责；无限档执行前双验证肯定，清楚行为后果自负，确认后执行。</p>
 <div id="list"></div>
 <script>
-var FILES=['index.html','core.js','app.js','game.js','boost.js','frontier.js','crawl.js','online-search.js','voice.js','act.js','feed.js','evolve.js','state.js','canvas.js','canvas.html','own-capability.js','model-capsule.js','model-engine.js','wllama.js','model-v62.json','skills.js','style.css','sw.js','manifest.webmanifest','version.json'];
+var FILES=['index.html','core.js','app.js','game.js','boost.js','frontier.js','crawl.js','online-search.js','voice.js','act.js','feed.js','evolve.js','state.js','canvas.js','canvas.html','own-capability.js','autonomy.js','model-capsule.js','model-engine.js','wllama.js','model-v62.json','skills.js','style.css','sw.js','manifest.webmanifest','version.json'];
 var list=document.getElementById('list');
 FILES.forEach(function(name){
   var d=document.createElement('details');
@@ -28,7 +28,7 @@ FILES.forEach(function(name){
   var loaded=false;
   d.addEventListener('toggle',function(){
     if(!d.open||loaded) return; loaded=true;
-    fetch(name+'?v=2.7.0').then(function(r){return r.text();}).then(function(t){
+    fetch(name+'?v=2.8.0').then(function(r){return r.text();}).then(function(t){
       pre.textContent=t; s.textContent=name+' ('+t.length+'字)';
     }).catch(function(e){ pre.textContent='加载失败：'+e; });
   });
