@@ -24,6 +24,7 @@
   localStorage.removeItem('xg_avatar');
   const Act = window.XingguangAct;
   const Feed = window.XingguangFeed;
+  const Evolve = window.XingguangEvolve;
   let perm = Feed ? Feed.loadPerm(localStorage) : { feed: true, recall: true, online: true, wake: true, vision: true, voice: true };
   let mem4 = null, crossedDay = false;
   try { if (Act) { mem4 = Act.loadMem(localStorage); crossedDay = Act.touchDay(mem4).crossed; Act.saveMem(localStorage, mem4); } } catch (e) {}
@@ -115,7 +116,7 @@
       } catch (e) { r = null; }
       if (!r) {
         // v1.3: 核心先理解意图(记忆/计算/上下文/常识),检索层只在核心兜底时补位,不抢答
-        const st = { memory, mode, topic, history: history.slice(-20), feed: Feed ? Feed.listFeed(localStorage) : [] };
+        const st = { memory, mode, topic, history: history.slice(-20), feed: Feed ? Feed.listFeed(localStorage) : [], injectedMemory: Evolve ? Evolve.injectMemory(memory, text) : [] };
         r = Core.answer(text, st);
         if (r && r.fallback) {
           let alt = null;
@@ -164,6 +165,20 @@
 
   // v1.5.0 喂养口子: 文本/链接/文件导入学习, 存记忆可召回
   function learnAndReply(text, source) {
+    // v1.9.0 吞噬进化: 筛选→审计→小样验收→晋升,过不了不进正式喂养库,全程留记录
+    if (Evolve) {
+      const tmp = { _d:{}, getItem(k){return this._d[k]||null;}, setItem(k,v){this._d[k]=v;} };
+      Feed.learn(tmp, text, source);
+      const d = Evolve.devour(localStorage, text, { core: Core, source,
+        existingTitles: Feed.listFeed(localStorage).map(e => e.title),
+        sampleRecall: q => Feed.recall(tmp, q),
+        learnFn: (t, src) => Feed.learn(localStorage, t, src) });
+      if (!d.ok) { replyHer('这段没过' + d.stage + '，我没学进去，记录留下了。换干净、完整一点的材料再喂我。'); return; }
+      const r = d.learned;
+      if (r && r.ok && mem4) { Act.remember(mem4, 'semantic', '喂养:' + r.entry.title, r.entry.text.slice(0, 200)); Act.saveMem(localStorage, mem4); }
+      replyHer((r ? r.reply : '学进去了。') + '（过筛选/审计/小样验收才晋升的）');
+      return;
+    }
     const r = Feed.learn(localStorage, text, source);
     if (r.ok && mem4) { Act.remember(mem4, 'semantic', '喂养:' + r.entry.title, r.entry.text.slice(0, 200)); Act.saveMem(localStorage, mem4); }
     replyHer(r.reply);
@@ -172,6 +187,7 @@
     // 指代短句(昨天的链接呢/学会了吗)交给核心接上下文, 不走喂养召回抢答
     if (/^(学会了吗|学会没|学到了吗|学进去了吗|记住了吗|懂了吗)[？?。！! ]*$/.test(text.trim())) return false;
     if (/链接/.test(text) && text.trim().length <= 14 && /(呢|在哪|发我|给我|昨天|刚才|之前|上次|那个|这个)/.test(text)) return false;
+    if (Evolve && /^(进化记录|吞噬记录|六层|工作台方法)$/.test(text.trim())) { replyHer(Evolve.evolveStats(localStorage).text); return true; }
     const f = Feed.parseFeed(text);
     if (!f) {
       // 强召回: 问的正是喂过的内容, 直接答

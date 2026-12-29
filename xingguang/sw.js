@@ -1,6 +1,6 @@
-const CACHE = 'xingguang-v1.8.1';
+const CACHE = 'xingguang-v1.9.0-m1';
 const ASSETS = [
-  './', './index.html', './style.css', './core.js', './boost.js', './frontier.js', './game.js', './voice.js', './act.js', './feed.js', './app.js', './skills.js', './online-search.js', './crawl.js', './skill-pack.json',
+  './', './index.html', './style.css', './core.js', './boost.js', './frontier.js', './game.js', './voice.js', './act.js', './feed.js', './evolve.js', './model-capsule.js', './app.js', './skills.js', './online-search.js', './crawl.js', './skill-pack.json',
   './manifest.webmanifest', './avatar.webp',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];
@@ -12,6 +12,7 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+  if (event.request.url.includes('/model-parts/') || event.request.url.includes('model-parts.json')) return; // 模型分片走 OPFS, 不进 SW 缓存
   event.respondWith(
     caches.match(event.request).then(hit => hit || fetch(event.request).then(res => {
       const copy = res.clone();
