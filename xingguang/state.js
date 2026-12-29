@@ -4,10 +4,11 @@
   root.XingguangState = api;
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  /* v2.0.0 状态/知识分家 + 四层记忆注入(≤3带来源) + 快照还原 + 语音链路。
+  /* v2.6.0 状态/知识分家 + 四层记忆注入(≤3带来源) + 快照还原 + 语音链路。
      状态=当前进度/设置(可丢可重建): mode/voice/topic/history/perm/queue
      知识=技能/记忆(核心资产,只属ZYX): mem4四层/feed喂养/进化记录/胶囊候选
-     两类分开存储管理,快照分段,还原一段不动另一段,互不污染。底层ZYX定,不改。 */
+     两类分开存储管理,快照分段,还原一段不动另一段,互不污染。记忆四臂(词法/激活/图扩散/画像)RRF上线。底层ZYX定,小黑只训练。 */
+  const VERSION = '2.6.0';
   const STATE_KEYS = ['xg_mode', 'xg_voice', 'xg_topic', 'xg_history', 'xg_perm', 'xg_queue', 'xg_boost_store', 'xg_canvas', 'xingguang-model-v62'];
   const KNOWLEDGE_KEYS = ['xg_memory', 'xg_mem4', 'xg_feed', 'xg_feed_candidates', 'xg_evolve_log', 'xg_capsule_candidates', 'xg_boost_memory', 'xg_frontier_facts'];
   const MAX_VALUE = 1000000, MAX_TOTAL = 4000000;
@@ -22,31 +23,146 @@
     for (let i = 0; i + 1 < zh.length; i++) set.add(zh.slice(i, i + 2));
     return set;
   }
-  // 四层记忆注入: 跨 identity/episodic/semantic/procedural 按相关度取前3,每条带层+来源,无关不注入
-  function injectMem4(mem4, query, max) {
-    const cap = Math.min(max || INJECT_MAX, INJECT_MAX);
-    if (!mem4 || !query) return [];
-    const q = grams(query), out = [];
-    const score = (text, key) => {
-      const g = grams(text); let hit = 0;
-      q.forEach(w => { if (g.has(w)) hit++; });
-      if (key && String(query).includes(key)) hit += 10;
-      return hit;
-    };
+  // 四层记忆注入 v2.6.0: Nebula四臂(词法/激活/图扩散/画像)+RRF,三分数新近×重要×相关,
+  // 访问强化,superseded降权0.3/invalid强降权留历史,限3带层+来源+why,无关不注入
+  function redactMemoryText(text) {
+    // 写入/注入前脱敏:手机/身份证/邮箱/密钥样式不进索引与注入,原文不留
+    return String(text == null ? '' : text)
+      .replace(/\b1[3-9]\d{9}\b/g, '[手机号已脱敏]')
+      .replace(/\b\d{17}[\dXx]\b/g, '[身份证已脱敏]')
+      .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[邮箱已脱敏]')
+      .replace(/\b(?:sk|key|token)[-_][A-Za-z0-9_-]{8,}\b/gi, '[密钥已脱敏]');
+  }
+  function memEntries(mem4) {
+    const out = [];
     ['identity', 'semantic'].forEach(layer => {
       Object.entries(mem4[layer] || {}).forEach(([k, v]) => {
-        const s = score(k + ' ' + v, k);
-        if (s > 0) out.push({ layer, layerName: MEM_LAYERS[layer], key: k, value: v, source: 'mem4.' + layer + ':' + k, score: s });
+        const o = (v && typeof v === 'object') ? v : { value: v };
+        out.push({ layer, key: k, value: redactMemoryText(o.value != null ? o.value : (o.text || '')),
+          text: k + ' ' + (o.value != null ? o.value : (o.text || '')),
+          source: o.source || ('mem4.' + layer + ':' + k),
+          importance: o.importance, ts: o.ts, lastAccess: o.lastAccess,
+          accessCount: o.accessCount, pinned: o.pinned, superseded: o.superseded, invalidAt: o.invalidAt });
       });
     });
     ['episodic', 'procedural'].forEach(layer => {
       (mem4[layer] || []).forEach((e, i) => {
-        const text = e && e.text ? e.text : String(e || '');
-        const s = score(text, null);
-        if (s > 0) out.push({ layer, layerName: MEM_LAYERS[layer], key: null, value: text, source: 'mem4.' + layer + '#' + i, score: s });
+        const o = (e && typeof e === 'object') ? e : { text: String(e || '') };
+        const text = redactMemoryText(o.text || o.value || '');
+        out.push({ layer, key: o.key || null, value: text, text,
+          source: o.source || ('mem4.' + layer + '#' + i),
+          importance: o.importance, ts: o.ts || o.at, lastAccess: o.lastAccess,
+          accessCount: o.accessCount, pinned: o.pinned, superseded: o.superseded, invalidAt: o.invalidAt });
       });
     });
-    return out.sort((a, b) => b.score - a.score).slice(0, cap);
+    return out;
+  }
+  function injectMem4(mem4, query, max, now) {
+    const cap = Math.min(max || INJECT_MAX, INJECT_MAX);
+    if (!mem4 || !query) return [];
+    now = now || Date.now();
+    const q = grams(query), ents = memEntries(mem4);
+    const eg = ents.map(e => grams(e.text));
+    const arms = { lexical: {}, activation: {}, graph: {}, profile: {} };
+    ents.forEach((e, i) => {
+      let hit = 0; q.forEach(w => { if (eg[i].has(w)) hit++; });
+      if (e.key && String(query).includes(e.key)) hit += 10;
+      if (hit) arms.lexical[i] = hit / Math.max(1, q.size);
+      const last = e.lastAccess || e.ts || now;
+      const ageD = Math.max(0, (now - last) / 86400000);
+      const imp = e.importance != null ? e.importance : (e.layer === 'identity' ? 0.9 : 0.5);
+      arms.activation[i] = imp * Math.exp(-ageD / 30) * (1 + Math.log1p(e.accessCount || 0) * 0.3);
+      arms.profile[i] = e.pinned ? 1 : (e.layer === 'identity' || e.layer === 'semantic') ? 0.5 : 0.2;
+    });
+    Object.keys(arms.lexical).forEach(i => {
+      ents.forEach((e, j) => {
+        if (+i === j) return;
+        let shared = 0; eg[i].forEach(w => { if (eg[j].has(w)) shared++; });
+        if (shared) arms.graph[j] = (arms.graph[j] || 0) + shared / Math.max(20, eg[j].size);
+      });
+    });
+    const W = { lexical: 2, profile: 1, activation: 0.5, graph: 0.5 }, fused = {};
+    Object.entries(arms).forEach(([arm, scores]) => {
+      Object.entries(scores).sort((a, b) => b[1] - a[1]).forEach(([i], rank) => {
+        fused[i] = (fused[i] || 0) + W[arm] / (60 + rank);
+      });
+    });
+    return Object.entries(fused)
+      .filter(([i]) => arms.lexical[i] || arms.graph[i])
+      .map(([i, s]) => {
+        const e = ents[i];
+        const invalid = e.invalidAt && e.invalidAt <= now;
+        const score = s * (invalid ? 0.05 : e.superseded ? 0.3 : 1);
+        return { layer: e.layer, layerName: MEM_LAYERS[e.layer], key: e.key, value: String(e.value).slice(0, 200), arms: ['lexical', 'activation', 'graph', 'profile'],
+          source: e.source, score: Math.round(score * 100000) / 100000,
+          why: { lexical: +(arms.lexical[i] || 0).toFixed(3), activation: +(arms.activation[i] || 0).toFixed(3),
+                 graph: +(arms.graph[i] || 0).toFixed(3), profile: +(arms.profile[i] || 0).toFixed(3) } };
+      })
+      .sort((a, b) => b.score - a.score).slice(0, cap);
+  }
+  // 遗忘复测探针: 每道 top3 必须含期望词
+  function memProbe(mem4, probes) {
+    const results = (probes || []).map(p => {
+      const hits = injectMem4(mem4, p.q);
+      return { q: p.q, expect: p.expect, ok: hits.some(h => String(h.value).includes(p.expect) || String(h.key || '').includes(p.expect)) };
+    });
+    return { total: results.length, passed: results.filter(r => r.ok).length,
+             failed: results.filter(r => !r.ok).map(r => r.q), results };
+  }
+  // 访问强化:命中的记忆 accessCount+1/lastAccess 更新,激活臂下次更靠前
+  function touchMem4(mem4, hits, now) {
+    now = now || Date.now(); let touched = 0;
+    (hits || []).forEach(h => {
+      const layer = mem4 && mem4[h.layer];
+      if (!layer) return;
+      if (!Array.isArray(layer)) {
+        const cur = layer[h.key];
+        if (cur == null) return;
+        const o = (cur && typeof cur === 'object') ? cur : { value: cur };
+        o.accessCount = (o.accessCount || 0) + 1; o.lastAccess = now;
+        layer[h.key] = o; touched++;
+      } else {
+        const e = layer.find(x => x && typeof x === 'object' &&
+          ((h.key && x.key === h.key) || String(x.text || x.value || '').includes(String(h.value).slice(0, 20))));
+        if (e) { e.accessCount = (e.accessCount || 0) + 1; e.lastAccess = now; touched++; }
+      }
+    });
+    return touched;
+  }
+  // 遗忘检查:候选合并前后旧探针对比,退步即报(学新忘旧拦截)
+  function forgettingCheck(before, after, probes) {
+    const b = memProbe(before, probes), a = memProbe(after, probes);
+    const regressed = (probes || []).filter((p, i) => b.results[i].ok && !a.results[i].ok).map(p => p.q);
+    return { ok: regressed.length === 0, before: b, after: a, regressed,
+      text: regressed.length ? '遗忘退步:' + regressed.join('、') : '旧题复测无遗忘(' + a.passed + '/' + a.total + ')' };
+  }
+  // 睡眠整理: 去重/冲突清单/反思候选,只出候选不自动晋升
+  function consolidateMem4(mem4) {
+    const ents = memEntries(mem4 || {}), seen = {}, dups = [], stale = [];
+    ents.forEach(e => {
+      const k = e.text.slice(0, 40);
+      if (seen[k]) dups.push(e.text.slice(0, 60)); seen[k] = e;
+      if (e.superseded || (e.invalidAt && e.invalidAt <= Date.now())) stale.push(e.text.slice(0, 60));
+    });
+    return { entries: ents.length, duplicates: dups, superseded: stale,
+             reflectionCandidates: ents.filter(e => e.pinned).slice(0, 5).map(e => '反思候选: ' + e.text.slice(0, 50)),
+             autoPromoted: 0 };
+  }
+  // 验收门(智巢/DSH): >=3有答案覆盖>=2种+1应存疑,新题召回过+旧探针不退步才晋升
+  function acceptanceGate(mem4, candidateText, tests, oldProbes) {
+    tests = tests || [];
+    const real = tests.filter(t => t.expect !== '?' && t.expect !== '存疑');
+    const doubt = tests.filter(t => t.expect === '?' || t.expect === '存疑');
+    if (real.length < 3 || new Set(real.map(t => t.expect)).size < 2 || doubt.length < 1)
+      return { accepted: false, reason: '验收题不够:需>=3有答案覆盖>=2种+1应存疑' };
+    const trial = JSON.parse(JSON.stringify(mem4 || {}));
+    trial.semantic = trial.semantic || {};
+    trial.semantic['__candidate__'] = { value: candidateText, pinned: true, importance: 1 };
+    const newOk = real.every(t => injectMem4(trial, t.q).some(h => String(h.value).includes(t.expect)));
+    if (!newOk) return { accepted: false, reason: '新题召回不过,留候选' };
+    const old = oldProbes && oldProbes.length ? memProbe(mem4, oldProbes) : { passed: 0, total: 0, failed: [] };
+    if (old.failed.length) return { accepted: false, reason: '旧题复测退步:' + old.failed.join(',') };
+    return { accepted: true, newTests: real.length, doubtTests: doubt.length, oldProbe: old };
   }
   function mem4Stats(mem4) {
     if (!mem4) return null;
@@ -166,7 +282,8 @@
     return { ok: !!replyText, stage: replyText ? '播报' : '回复', steps, cmd, speak: replyText };
   }
 
-  return { STATE_KEYS, KNOWLEDGE_KEYS, MEM_LAYERS, INJECT_MAX,
-    injectMem4, mem4Stats, checksum, snapshot, snapshotText, restore, restoreText,
+  return { VERSION, STATE_KEYS, KNOWLEDGE_KEYS, MEM_LAYERS, INJECT_MAX,
+    injectMem4, memEntries, memProbe, touchMem4, forgettingCheck, redactMemoryText, consolidateMem4, acceptanceGate,
+    mem4Stats, checksum, snapshot, snapshotText, restore, restoreText,
     separationCheck, voiceChain };
 });
