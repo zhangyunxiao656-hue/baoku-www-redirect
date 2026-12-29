@@ -1,13 +1,13 @@
 {
   "app": "xingguang",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T03:44:54.431802+00:00",
+  "generatedAt": "2026-12-29T05:47:18.546722+00:00",
   "latest": {
-    "version": "2.2.0",
-    "versionCode": 28,
+    "version": "2.3.0",
+    "versionCode": 29,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "v2.2.0 防御修复:注入/快照/喂养/抓取/画布安全加固",
+    "notes": "v2.3.0 自有模型v6.2接进手机网页版:wllama引擎+下载/导入启用+断点续传+失败回核心",
     "apk": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
       "sha256": "9a847022caa0e7abc7d259f50500ea79d2ffc712c12131bfcf2df6ffb7745944",
@@ -27,6 +27,15 @@
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/skill-pack-1.0.0.json",
       "sha256": "4a1a174b7f3e96997422adcfd064e2d350683699815bed75b06af19a994edc03",
       "sizeBytes": 453
+    },
+    "model": {
+      "version": "v6.2",
+      "file": "qwen3-0.6b-v62-Q4_K_M.gguf",
+      "bytes": 396700896,
+      "sha256": "140fab90cf9da6e3dd79f9952e8d5be828a572200a2d9dc81531de96a50b0b51",
+      "directUrl": "https://github.com/zhangyunxiao656-hue/qwen3-0.6b-v62-gguf/releases/download/v6.2/qwen3-0.6b-v62-Q4_K_M.gguf",
+      "manifest": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/model-v62.json",
+      "runtime": "wllama 4.1.0 (llama.cpp WASM, wasm via jsdelivr CDN, Safari compat build)"
     }
   },
   "policy": {

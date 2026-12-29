@@ -103,6 +103,21 @@
       add('已取消，未执行。', 'her'); setState('idle', '我在，陪你聊天'); return;
     }
     setEmotion(text);
+    if (/^模型[:：]/.test(text)) {
+      const q = text.replace(/^模型[:：]/, '').trim();
+      setState('thinking', '星光模型思考中…');
+      const t2 = add('', 'her typing', false); t2.innerHTML = '<i></i><i></i><i></i>';
+      (async () => {
+        let out;
+        try {
+          if (!window.XingguangEngine || !XingguangEngine.available()) throw new Error('模型还没下载启用，去设置里下载。');
+          out = await XingguangEngine.chat(q, { history: history.slice(-12),
+            injectedMemory: State && mem4 ? State.injectMem4(mem4, q) : [] }, m => setState('thinking', m));
+        } catch (e) { out = '模型没答上（' + e.message + '），先用本地核心：' + Core.answer(q, { memory, mode, topic, history: history.slice(-20), feed: Feed ? Feed.listFeed(localStorage) : [] }).text; }
+        t2.remove(); add(out, 'her'); speak(out);
+      })();
+      return;
+    }
     setState('thinking', '星光思考中…');
     const typing = add('', 'her typing', false);
     typing.innerHTML = '<i></i><i></i><i></i>';
@@ -124,6 +139,13 @@
         r = Core.answer(text, st);
         if (r && r.fallback) {
           let alt = null;
+          if (window.XingguangEngine && XingguangEngine.available()) {
+            try {
+              const mt = await XingguangEngine.chat(text, { history: history.slice(-12), injectedMemory: st.injectedMemory },
+                msg => setState('thinking', msg));
+              if (mt) alt = { text: mt, topic: '自有模型' };
+            } catch (e) { alt = null; }
+          }
           if (window.XingguangGame) { try { alt = XingguangGame.answer(text, st); } catch (e) { alt = null; } }
           if (!alt && window.XingguangBoost) { try { alt = XingguangBoost.answer(text, { memory, mode, topic, authorized: mode === '无限' }); } catch (e) { alt = null; } }
           if (!alt && Feed && perm.recall) { try { alt = Feed.recall(localStorage, text); } catch (e) { alt = null; } }
@@ -188,6 +210,7 @@
     replyHer(r.reply);
   }
   function handleFeed(text) {
+    if (/^(模型状态|模型|自有模型)$/.test(text.trim())) { replyHer(window.XingguangEngine ? XingguangEngine.statusText() : '模型引擎未加载。'); return true; }
     // 指代短句(昨天的链接呢/学会了吗)交给核心接上下文, 不走喂养召回抢答
     if (/^(学会了吗|学会没|学到了吗|学进去了吗|记住了吗|懂了吗)[？?。！! ]*$/.test(text.trim())) return false;
     if (/链接/.test(text) && text.trim().length <= 14 && /(呢|在哪|发我|给我|昨天|刚才|之前|上次|那个|这个)/.test(text)) return false;
@@ -402,14 +425,14 @@
   };
   document.getElementById('exportBtn').onclick = () => {
     save(); if (mem4 && Act) Act.saveMem(localStorage, mem4);
-    const text = State ? State.snapshotText(localStorage, '2.2.0') : Core.exportMemory(memory, mode);
+    const text = State ? State.snapshotText(localStorage, '2.3.0') : Core.exportMemory(memory, mode);
     if (window.XingguangNative && window.XingguangNative.exportMemory) {
       try { window.XingguangNative.exportMemory(text); return; } catch (e) {}
     }
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-snapshot-v2.2.0.json';
+    a.download = 'xingguang-snapshot-v2.3.0.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('快照已导出：状态与知识分段，含四层记忆/喂养/设置。导入快照即可还原。', 'her');

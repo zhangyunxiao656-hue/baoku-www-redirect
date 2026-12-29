@@ -31,8 +31,18 @@
     "gguf_q4_k_m_MB": 379,
     "gguf_sha256": "140fab90cf9da6e3dd79f9952e8d5be828a572200a2d9dc81531de96a50b0b51",
     "file": "qwen3-0.6b-v62-Q4_K_M.gguf",
-    "location": "Feijiang project 10927849 /home/aistudio/train-pack-v6.2/out/",
+    "location": "GitHub Release qwen3-0.6b-v62-gguf v6.2 (hosted 2026-12-29)",
     "verified": "llama-cli load+generate exit 0, 2026-12-29"
   },
-  "status": "merged+Q4_K_M quantized verified 379MB; capsule optional download, not in core; PWA entry online, local logic fallback"
+  "status": "hosted live GitHub Release v6.2; PWA v2.3.0 wllama engine wired: download/import->OPFS->sha256->enable; core fallback",
+  "hosting": {
+    "status": "live",
+    "direct_url": "https://github.com/zhangyunxiao656-hue/qwen3-0.6b-v62-gguf/releases/download/v6.2/qwen3-0.6b-v62-Q4_K_M.gguf",
+    "repo": "https://github.com/zhangyunxiao656-hue/qwen3-0.6b-v62-gguf",
+    "release": "https://github.com/zhangyunxiao656-hue/qwen3-0.6b-v62-gguf/releases/tag/v6.2",
+    "cors_note": "Release asset has no CORS header (verified 2026-12-29): in-page fetch may be blocked; client tries same-origin parts then direct Range resume, fallback direct download + in-app import",
+    "client": "model-capsule.js: OPFS, resume (.part offset), cancel keeps progress, sha256 verify, enable/disable/delete, file import",
+    "runtime": "model-engine.js + wllama.js (@wllama/wllama 4.1.0 vendored JS, wasm from jsdelivr CDN, setCompat default for Safari); lazy load only when enabled; core fallback on any failure",
+    "cost": "free, no card"
+  }
 }
