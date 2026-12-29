@@ -14,8 +14,11 @@
   if (!Core.MODES.includes(mode)) mode = '开放';
   let memory = {};
   try { memory = JSON.parse(localStorage.getItem('xg_memory') || '{}'); } catch (e) { memory = {}; }
+  if (!memory || typeof memory !== 'object' || Array.isArray(memory)) memory = {};
   let history = [];
   try { history = JSON.parse(localStorage.getItem('xg_history') || '[]'); } catch (e) { history = []; }
+  if (!Array.isArray(history)) history = [];
+  history = history.filter(h => h && typeof h.text === 'string').slice(-100);
   let topic = localStorage.getItem('xg_topic') || null;
   let voiceOn = localStorage.getItem('xg_voice') !== '0';
   let installPrompt = null;
@@ -42,7 +45,7 @@
   }
   function add(text, who, record) {
     const d = document.createElement('div');
-    d.className = 'msg ' + who;
+    d.className = 'msg ' + (['me', 'her', 'her typing'].includes(who) ? who : 'her');
     d.textContent = text;
     chat.appendChild(d);
     chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
@@ -138,10 +141,10 @@
 
   function replyHer(text) { add(text, 'her'); speak(text); setState('idle', '我在，陪你聊天'); }
   function handleAction(text) {
-    if (/无限画布|打开画布|^画布$/.test(text.trim())) { window.open('canvas.html', '_blank'); replyHer('无限画布打开了：节点连线排分镜，启蒙模板已备，导出生成包给视频线。'); return true; }
+    if (/无限画布|打开画布|^画布$/.test(text.trim())) { window.open('canvas.html', '_blank', 'noopener'); replyHer('无限画布打开了：节点连线排分镜，启蒙模板已备，导出生成包给视频线。'); return true; }
     const a = Act.parseAction(text);
     if (!a) return false;
-    if (a.type === 'service') { window.open(a.url, '_blank'); replyHer(a.text); return true; }
+    if (a.type === 'service') { window.open(a.url, '_blank', 'noopener'); replyHer(a.text); return true; }
     if (a.type === 'publish') {
       if (!doubleConfirm('发布：' + a.body)) { replyHer('已取消，未执行。'); return true; }
       Act.queueTask(localStorage, 'publish', a.body);
@@ -246,6 +249,7 @@
     const files = Array.from(e.target.files || []); e.target.value = '';
     for (const file of files.slice(0, 10)) {
       try {
+        if (!/\.(txt|md|json|csv|html?)$/i.test(file.name)) { replyHer('《' + file.name + '》不是文本类文件，不喂。换 txt/md/json/csv/html。'); continue; }
         if (file.size > 2 * 1024 * 1024) { replyHer('《' + file.name + '》超过2MB太大了，拆小一点再喂。'); continue; }
         const text = await file.text();
         add('喂养文件：' + file.name, 'me');
@@ -398,14 +402,14 @@
   };
   document.getElementById('exportBtn').onclick = () => {
     save(); if (mem4 && Act) Act.saveMem(localStorage, mem4);
-    const text = State ? State.snapshotText(localStorage, '2.1.0') : Core.exportMemory(memory, mode);
+    const text = State ? State.snapshotText(localStorage, '2.2.0') : Core.exportMemory(memory, mode);
     if (window.XingguangNative && window.XingguangNative.exportMemory) {
       try { window.XingguangNative.exportMemory(text); return; } catch (e) {}
     }
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'xingguang-snapshot-v2.1.0.json';
+    a.download = 'xingguang-snapshot-v2.2.0.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     add('快照已导出：状态与知识分段，含四层记忆/喂养/设置。导入快照即可还原。', 'her');
@@ -413,6 +417,7 @@
   document.getElementById('importFile').addEventListener('change', async e => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { e.target.value = ''; add('导入文件超过5MB，不导入。', 'her'); return; }
     if (!doubleConfirm('导入记忆文件并覆盖当前记忆')) { e.target.value = ''; add('已取消，未执行。', 'her'); return; }
     try {
       const raw = await file.text();

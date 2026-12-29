@@ -81,13 +81,32 @@
     if (WALL.some(w => low.includes(w.toLowerCase()))) return '疑似付费/登录/验证码墙，拒绝绕过';
     return '';
   }
+  // 只抓公开页面:内网/本机/带凭据的链接一律拒绝(防借原生桥或中继探内网)
+  function isPublicUrl(u) {
+    if (!/^https?:$/.test(u.protocol) || u.username || u.password) return false;
+    const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') || h === '::1') return false;
+    const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+    if (m) { const a = +m[1], b = +m[2];
+      if (a === 0 || a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) ||
+          (a === 192 && b === 168) || (a === 169 && b === 254) || a >= 224) return false; }
+    if (/^(fc|fd|fe80)/.test(h)) return false;
+    return true;
+  }
   async function fetchText(url, timeoutMs) {
-    if (typeof NativeSearch !== 'undefined' && NativeSearch.fetch) return await NativeSearch.fetch(url);
+    if (typeof NativeSearch !== 'undefined' && NativeSearch.fetch)
+      return String(await NativeSearch.fetch(url)).slice(0, 2000000);
     let signal;
     try { signal = AbortSignal.timeout(timeoutMs || 12000); } catch (e) {}
     const r = await fetch(url, { signal, headers: { 'Accept-Language': 'zh-CN,zh;q=0.9' } });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    return await r.text();
+    if (!r.body || !r.body.getReader) return (await r.text()).slice(0, 2000000);
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let out = '';
+    for (;;) { const { done, value } = await reader.read(); if (done) break;
+      out += dec.decode(value, { stream: true });
+      if (out.length > 2000000) { try { await reader.cancel(); } catch (e) {} break; } }
+    return out.slice(0, 2000000);
   }
   // 链接解析中转链: 手机跨域抓不了抖音等站, 依次试公开中转, 哪个通哪个
   const RELAYS = [
@@ -116,6 +135,7 @@
     }
     try {
       const u = new URL(url);
+      if (!isPublicUrl(u)) return { ok: false, answer: '这个链接指向本机或内网地址，我只抓公开页面，不抓。来源：' + url, coreMemoryWritten: false };
       try {
         const robots = await fetchText(u.origin + '/robots.txt');
         if (!parseRobots(robots, u.pathname)) {
@@ -138,5 +158,5 @@
       return { ok: false, answer: '这个公开页面没抓成功，可能是跨域或站点限制，不编造内容。来源：' + url, coreMemoryWritten: false };
     }
   }
-  return { extractUrl, isCrawlIntent, parseRobots, parseHtml, extractMeta, screenText, fetchPage, RELAYS };
+  return { extractUrl, isCrawlIntent, parseRobots, parseHtml, extractMeta, screenText, fetchPage, RELAYS, isPublicUrl };
 });

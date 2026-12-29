@@ -71,8 +71,14 @@
     return out.slice(0, 60);
   }
   function loadFeed(storage) {
-    try { const a = JSON.parse(storage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; }
-    catch (e) { return []; }
+    try { const a = JSON.parse(storage.getItem(KEY) || '[]');
+      if (!Array.isArray(a)) return [];
+      return a.filter(e => e && typeof e === 'object' && typeof e.text === 'string')
+        .slice(-MAX_ENTRIES).map(e => ({ title: String(e.title || '喂养内容').slice(0, 80),
+          source: String(e.source || '文本').slice(0, 300), text: e.text.slice(0, MAX_TEXT),
+          chunks: Array.isArray(e.chunks) ? e.chunks.filter(c => typeof c === 'string').slice(0, 60) : [],
+          at: Number(e.at) || 0 }));
+    } catch (e) { return []; }
   }
   function saveFeed(storage, list) {
     let out = list.slice(-MAX_ENTRIES);
@@ -161,7 +167,10 @@
   function loadPerm(storage) {
     let p = {};
     try { p = JSON.parse(storage.getItem(PERM_KEY) || '{}'); } catch (e) { p = {}; }
-    return Object.assign({}, PERM_DEFAULT, p);
+    const out = Object.assign({}, PERM_DEFAULT);
+    if (p && typeof p === 'object' && !Array.isArray(p))
+      Object.keys(PERM_DEFAULT).forEach(k => { if (typeof p[k] === 'boolean') out[k] = p[k]; });
+    return out;
   }
   function savePerm(storage, p) { try { storage.setItem(PERM_KEY, JSON.stringify(p)); } catch (e) {} return p; }
   function setPerm(storage, nameZh, on) {

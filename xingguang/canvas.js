@@ -63,7 +63,26 @@
   function serialize(board) { return JSON.stringify(board); }
   function deserialize(s) {
     try { var b = JSON.parse(s); if (!b || !Array.isArray(b.nodes) || !Array.isArray(b.edges)) return null;
-      b.view = b.view || { x: 0, y: 0, k: 1 }; return b; } catch (e) { return null; }
+      // 导入文件不可信:类型白名单/数值有限/字符串与数量封顶,防注入与卡死
+      var num = function (v, d) { v = Number(v); return Number.isFinite(v) ? Math.max(-100000, Math.min(100000, v)) : d; };
+      var seen = {};
+      var nodes = b.nodes.slice(0, 500).filter(function (n) { return n && typeof n === 'object'; }).map(function (n, i) {
+        var id = String(n.id || ('n' + i)).slice(0, 64);
+        if (seen[id]) id = id + '-' + i; seen[id] = 1;
+        return { id: id, type: TYPES.indexOf(n.type) >= 0 ? n.type : 'text',
+          title: String(n.title || '').slice(0, 200), body: String(n.body || '').slice(0, 5000),
+          x: num(n.x, 80), y: num(n.y, 80),
+          ratio: /^\d{1,3}:\d{1,3}$/.test(String(n.ratio || '')) ? String(n.ratio) : '',
+          seconds: Math.max(0, Math.min(3600, num(n.seconds, 0))) };
+      });
+      var ids = {}; nodes.forEach(function (n) { ids[n.id] = 1; });
+      var edges = b.edges.slice(0, 1000).filter(function (e) {
+        return e && ids[e.from] && ids[e.to] && e.from !== e.to;
+      }).map(function (e, i) { return { id: String(e.id || ('e' + i)).slice(0, 64), from: e.from, to: e.to }; });
+      var v = b.view || {};
+      return { name: String(b.name || '未命名画布').slice(0, 100), nodes: nodes, edges: edges,
+        view: { x: num(v.x, 0), y: num(v.y, 0), k: Math.max(0.1, Math.min(3, num(v.k, 1))) } };
+    } catch (e) { return null; }
   }
   function seedVideoBoard() { // 二线启蒙模板: 角色定妆 -> 分镜链 -> 验收
     var b = createBoard('二线启蒙·一集');

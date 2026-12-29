@@ -84,8 +84,9 @@
     const memory = data && data.memory && typeof data.memory === 'object' ? data.memory : data;
     if (!memory || typeof memory !== 'object' || Array.isArray(memory)) throw new Error('bad-memory');
     const out = {};
-    for (const [k, v] of Object.entries(memory)) {
+    for (const [k, v] of Object.entries(memory).slice(0, 1000)) {
       const key = clean(k).slice(0, 80);
+      if (['__proto__', 'constructor', 'prototype'].includes(key)) continue;
       const val = clean(v).slice(0, 1000);
       if (key && val) out[key] = val;
     }

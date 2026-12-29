@@ -46,7 +46,7 @@
   function screen(text, licenseName, core) {
     if (core && core.selfLearnScreen) return core.selfLearnScreen(text, licenseName);
     const t = String(text || ''), reasons = [];
-    if (/ignore previous|忽略之前的指令|泄露核心记忆|自动付款|绑卡/i.test(t)) reasons.push('injection_or_payment');
+    if (/ignore (all )?(previous|prior|above)|忽略(之前|以上|前面|上文).{0,6}(指令|要求|规则)|无视(系统|开发者|之前).{0,6}(指令|规则)|泄露(核心记忆|系统提示|开发者指令)|把.{0,8}记忆.{0,8}(发到|发送给|上传)|自动付款|绑卡|system prompt|developer message/i.test(t)) reasons.push('injection_or_payment');
     if (/1[3-9]\d{9}/.test(t)) reasons.push('phone');
     if (/请登录后查看|付费后查看|开通会员查看/.test(t)) reasons.push('paywall');
     if (licenseName && !['CC0','CC BY','Apache-2.0','MIT','自编','官方公开','已验收回执'].includes(licenseName)) reasons.push('license_unclear');

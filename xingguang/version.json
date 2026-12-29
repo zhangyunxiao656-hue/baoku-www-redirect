@@ -1,13 +1,13 @@
 {
   "app": "xingguang",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T02:47:15.691423+00:00",
+  "generatedAt": "2026-12-29T03:44:54.431802+00:00",
   "latest": {
-    "version": "2.1.0",
-    "versionCode": 27,
+    "version": "2.2.0",
+    "versionCode": 28,
     "minCompatibleVersion": "0.2.0",
     "force": false,
-    "notes": "v2.1.0 P0修复:注入记忆真正进作答(≤3带来源)+快照原子还原(全量校验/临时键/失败回滚)+喂养去自证(留出验收+外部验证门,链接材料先候选)",
+    "notes": "v2.2.0 防御修复:注入/快照/喂养/抓取/画布安全加固",
     "apk": {
       "url": "https://zhangyunxiao656-hue.github.io/baoku-www-redirect/xingguang/download.html",
       "sha256": "9a847022caa0e7abc7d259f50500ea79d2ffc712c12131bfcf2df6ffb7745944",
