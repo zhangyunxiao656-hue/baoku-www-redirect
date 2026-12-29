@@ -1,4 +1,4 @@
-const CACHE = 'xingguang-v2.4.0-own-capability';
+const CACHE = 'xingguang-v2.5.0-own-base';
 const ASSETS = [
   './', './index.html', './style.css', './core.js', './boost.js', './frontier.js', './game.js', './voice.js', './act.js', './feed.js', './evolve.js', './state.js', './own-capability.js', './model-capsule.js', './model-engine.js', './wllama.js', './app.js', './skills.js', './online-search.js', './crawl.js', './skill-pack.json',
   './manifest.webmanifest', './avatar.webp',
