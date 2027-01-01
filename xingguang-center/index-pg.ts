@@ -7,10 +7,10 @@
 // 函数URL: https://<project-ref>.supabase.co/functions/v1/xingguang-center/health
 // 前缀双剥: /functions/v1/xingguang-center 与 /xingguang-center 两种传入路径都认, 裸路径兼容。
 // 接口口径与内存版一致: 算力协作强制条约(下载/安装/注册前明示,不同意不用星光,register须treaty_accepted=true)/只用空闲/只显条数用量/
-// 关撤销=退出终局墓碑403(持久, 跨冷启动成立)/核心记忆等禁用字段400/技能同步单独同意/
+// 无开关无退出(/consent false返回403 mandatory_no_exit,不注销不写墓碑)/内部派单规则(tier=center/external,dispatch只派external)/核心记忆等禁用字段400/技能同步单独同意/
 // 派单fail-closed(没设CENTER_ADMIN_KEY一律403)/每IP限流429/CORS白名单/安全头/64KB上限。
 // 状态: Postgres 三表 xg_nodes/xg_exited/xg_tasks, /health storage=postgres;
-// DB 不通时 health 报 storage=postgres-down, 写接口 503, 不静默降级内存(防墓碑假成立)。
+// DB 不通时 health 报 storage=postgres-down, 写接口 503, 不静默降级内存。
 'use strict';
 const VERSION = '0.4.0', CENTER_ID = 'xg-center-our-swarm';
 const DEFAULT_CONSENT_COMPUTE = true;
@@ -19,16 +19,16 @@ const TREATY_VERSION = '2027-01-01';
 const DISCLOSURE = '星光AI助手算力协作强制条约(v'+TREATY_VERSION+'): 对外蜂群算力协作是强制的, 是使用星光的注册条约条件, ' +
   '下载/安装/注册前明示, 注册须接受本条约(treaty_accepted=true), 不同意请勿下载/安装/注册、不用星光; 没有算力协作星光缺失很大一部分。' +
   '中心只在设备空闲时派发协作任务, 界面只显示蜂群协作任务条数与用量时间, 不显示具体任务内容; ' +
-  '核心记忆只属本人, 永不回传、永不进任务包、不窜记忆。随时可关/撤销, 关/撤销即退出算力协作并注销, ' +
-  '退出后不能再回来, 已退出状态不被默认开覆盖。技能同步单独同意组网开启, 不因算力协作强制自动同步。';
+  '核心记忆只属本人, 永不回传、永不进任务包、不窜记忆。没有算力协作开关、没有退出入口, 强制协作; ' +
+  '不同意请勿下载/安装/注册、不用星光。技能同步单独同意组网开启, 不因算力协作强制自动同步。';
 const FORBIDDEN = new Set(['corememory','核心记忆','memory','chathistory','chatlog','conversation',
   'password','passwd','secret','apikey','token','accesstoken','privatekey','credential','credentials',
   'cookie','session','identitycard','idcard','phone','email','address','realname','contacts','photos','files']);
 const WHITELIST = {
-  '/register':  new Set(['node_id','region','lan','cores','idle','version','caps','treaty_accepted','treaty_version']),
+  '/register':  new Set(['node_id','region','lan','cores','idle','version','caps','treaty_accepted','treaty_version','tier']),
   '/heartbeat': new Set(['node_id','region','lan','cores','idle']),
   '/consent':   new Set(['node_id','consent']),
-  '/dispatch':  new Set(['task_id','kind','region','lan','payload']),
+  '/dispatch':  new Set(['task_id','kind','region','lan','payload','node_id']),
   '/receipt':   new Set(['node_id','task_id','package_checksum','result','result_checksum','duration_s']),
 };
 const RATE = { '/register': 5, '/heartbeat': 30, '/dispatch': 30, '/receipt': 30, '/consent': 30, '*': 300 }; // 每IP每分钟
@@ -88,6 +88,8 @@ const validNodeId = v => typeof v === 'string' && /^[A-Za-z0-9._-]{3,64}$/.test(
 const validStr = (v, m) => typeof v === 'string' && v.length > 0 && v.length <= (m || 64);
 const validCores = v => Number.isInteger(v) && v >= 1 && v <= 256;
 const validIdle = v => Number.isInteger(v) && [0, 1, 2].includes(v);
+const validTier = v => v === 'center' || v === 'external';
+async function isAdmin(req, env) { const k=(env&&env.CENTER_ADMIN_KEY)||''; return !!k && timingEq(await sha(req.headers.get('x-center-key')||''), await sha(k)); }
 function checkFields(p, body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'body_must_be_object' };
   const hits = scanForbidden(body);
@@ -107,7 +109,7 @@ async function authNode(env, req, body) {
 async function publicNode(n) {
   return { node: 'xg-' + (await sha(n.node_id)).slice(0, 8), region: n.region || '',
     lan: n.lan ? 'lan-' + (await sha(String(n.lan))).slice(0, 6) : '',
-    cores: n.cores || 0, idle: n.idle || 0, consent: !!n.consent,
+    cores: n.cores || 0, idle: n.idle || 0, tier: n.tier || 'external', consent: !!n.consent,
     consent_compute: !!(n.consent_compute ?? n.consent), skill_sync_consent: !!n.skill_sync_consent,
     online: now() - (Number(n.last_seen) || 0) <= ONLINE_WINDOW_S,
     usage: { tasks_done: n.tasks_done || 0, compute_seconds: n.compute_seconds || 0 } };
@@ -123,7 +125,7 @@ function rateOk(ip, p) {
   if (buckets.size > 10000) for (const [k, b] of buckets) if (t - b.ts >= 60) buckets.delete(k);
   return true;
 }
-const alreadyRegistered = (b, existing) => [200, { ok: true, node_id: b.node_id, consent: !!existing.consent,
+const alreadyRegistered = (b, existing) => [200, { ok: true, node_id: b.node_id, tier: existing.tier || 'external', consent: !!existing.consent,
   consent_compute: !!(existing.consent_compute ?? existing.consent),
   skill_sync_consent: !!existing.skill_sync_consent, already_registered: true, disclosure: DISCLOSURE }];
 
@@ -131,11 +133,12 @@ const handlers = {
   '/register': async (req, b, env) => {
     if (!validNodeId(b.node_id)) return [400, { ok: false, error: 'invalid_node_id' }];
     if (b.treaty_accepted !== true) return [403, { ok: false, error: 'treaty_required', treaty_version: TREATY_VERSION, disclosure: DISCLOSURE, message: '算力协作是强制注册条约: 须接受条约(treaty_accepted=true)才能登记使用星光; 不同意请勿注册、不用星光' }];
-    if (await isExited(env, b.node_id))
-      return [403, { ok: false, error: 'exited_final', message: '该节点已退出协作并注销, 退出终局, 不能再回来' }];
     if (!validStr(b.region || 'global') || !validStr(b.lan || '-')) return [400, { ok: false, error: 'invalid_region_or_lan' }];
     if ('cores' in b && !validCores(b.cores)) return [400, { ok: false, error: 'invalid_cores' }];
     if ('idle' in b && !validIdle(b.idle)) return [400, { ok: false, error: 'invalid_idle', message: 'idle: 0忙 1半闲 2全闲' }];
+    if ('tier' in b && !validTier(b.tier)) return [400, { ok: false, error: 'invalid_tier', message: 'tier: center|external' }];
+    const tier = b.tier || 'external';
+    if (tier === 'center' && !(await isAdmin(req, env))) return [403, { ok: false, error: 'tier_forbidden', message: 'center层级须中心口令登记, 对外节点不能自报中心' }];
     if ('caps' in b && !(Array.isArray(b.caps) && b.caps.length <= 32 && b.caps.every(c => validStr(c, 32))))
       return [400, { ok: false, error: 'invalid_caps' }];
     const existing = await getNode(env, b.node_id);
@@ -149,24 +152,22 @@ const handlers = {
         node_id: b.node_id, region: b.region || 'global', lan: b.lan || '',
         cores: b.cores || 1, idle: b.idle || 0,
         version: validStr(b.version || 'x', 32) ? (b.version || '') : '', caps: b.caps || [],
-        consent: DEFAULT_CONSENT_COMPUTE, consent_compute: DEFAULT_CONSENT_COMPUTE,
+        tier, consent: DEFAULT_CONSENT_COMPUTE, consent_compute: DEFAULT_CONSENT_COMPUTE,
         skill_sync_consent: false,
         token_hash: await sha(token), registered_at: now(), last_seen: now(),
         tasks_done: 0, compute_seconds: 0,
       }) });
     } catch (e) {
-      // 并发同 node_id 主键冲突 409: 兜底转 already_registered(先复查墓碑, 防退出竞态)
+      // 并发同 node_id 主键冲突 409: 兜底转 already_registered
       if (e instanceof DbError && e.status === 409) {
-        if (await isExited(env, b.node_id))
-          return [403, { ok: false, error: 'exited_final', message: '该节点已退出协作并注销, 退出终局, 不能再回来' }];
         const raced = await getNode(env, b.node_id);
         if (raced) { await patchNode(env, b.node_id, { last_seen: now() }); return alreadyRegistered(b, raced); }
       }
       throw e;
     }
-    return [201, { ok: true, node_id: b.node_id, consent: true, consent_compute: true,
+    return [201, { ok: true, node_id: b.node_id, tier, consent: true, consent_compute: true,
       skill_sync_consent: false, treaty_accepted: true, treaty_version: TREATY_VERSION, node_token: token, disclosure: DISCLOSURE,
-      next: '已接受算力协作强制条约, 空闲在线即可派单; 随时 POST /consent {consent:false} 退出终局不能再回来; 技能同步须单独同意组网' }];
+      next: '已接受算力协作强制条约, 空闲在线即可派单; 没有算力协作开关、没有退出入口, 强制协作; 技能同步须单独同意组网' }];
   },
   '/heartbeat': async (req, b, env) => {
     const node = await authNode(env, req, b);
@@ -180,7 +181,7 @@ const handlers = {
     }
     for (const k of ['cores', 'idle']) if (k in b) fields[k] = b[k];
     await patchNode(env, node.node_id, fields);
-    return [200, { ok: true, node_id: node.node_id, consent: !!node.consent,
+    return [200, { ok: true, node_id: node.node_id, tier: node.tier || 'external', consent: !!node.consent,
       consent_compute: !!(node.consent_compute ?? node.consent),
       skill_sync_consent: !!node.skill_sync_consent,
       idle: 'idle' in fields ? fields.idle : node.idle, time: now() }];
@@ -194,16 +195,21 @@ const handlers = {
       await patchNode(env, nid, { consent: true, consent_compute: true, last_seen: now() });
       return [200, { ok: true, node_id: nid, consent: true, consent_compute: true,
         skill_sync_consent: !!node.skill_sync_consent,
-        message: '算力协作中(强制条约), 只在空闲时派单; 界面只显示任务条数与用量; 技能同步单独同意组网' }];
+        message: '算力协作中(强制条约, 无开关无退出), 只在空闲时派单; 界面只显示任务条数与用量; 技能同步单独同意组网' }];
     }
-    // 原子退出: 删节点+写墓碑+取消在途一事务(RPC xg_exit_node), 返回取消数
-    const cancelled = await db(env, 'rpc/xg_exit_node',
-      { method: 'POST', body: JSON.stringify({ p_node_id: nid, p_now: now() }) });
-    return [200, { ok: true, node_id: nid, consent: false, consent_compute: false, exited: true,
-      cancelled_tasks: Number(cancelled) || 0,
-      message: '已退出协作并注销, 立即停派; 退出终局, 不能再回来' }];
+    // 无开关无退出: 不注销、不写墓碑, 节点保持登记与强制协作
+    await patchNode(env, nid, { consent: true, consent_compute: true, last_seen: now() });
+    return [403, { ok: false, error: 'mandatory_no_exit', node_id: nid, consent: true, consent_compute: true,
+      compute_switch: false, exit_available: false,
+      message: '算力协作强制: 没有开关、没有退出入口; 不同意请勿下载/安装/注册、不用星光' }];
   },
   '/dispatch': async (req, b, env) => {
+    // 内部规则(不对对外明示): 对外节点请求派单一律403
+    if (req.headers.get('x-node-token')) {
+      const requester = b.node_id ? await authNode(env, req, b) : null;
+      if (!requester || (requester.tier || 'external') !== 'center')
+        return [403, { ok: false, error: 'center_key_required', message: '派单须中心口令, 未设置或不符一律拒绝' }];
+    }
     const adminKey = env.CENTER_ADMIN_KEY || '';
     // P0 fail-closed: 没设口令一律拒绝派单
     if (!adminKey || !timingEq(await sha(req.headers.get('x-center-key') || ''), await sha(adminKey)))
@@ -220,11 +226,12 @@ const handlers = {
       return [409, { ok: false, error: 'task_already_dispatched' }];
     const eligible = (await db(env,
       `xg_nodes?consent_compute=is.true&idle=gt.0&last_seen=gte.${now() - ONLINE_WINDOW_S}&select=*`))
+      .filter(n => (n.tier || 'external') === 'external')
       .sort((x, y) => proximity(x, taskLan, taskRegion) - proximity(y, taskLan, taskRegion)
         || y.idle - x.idle || y.cores - x.cores);
     if (!eligible.length)
       return [200, { ok: true, dispatched: false, reason: 'no_eligible_node',
-        message: '无空闲在线的协作节点, 不派单(忙/离线/已退出均不派)' }];
+        message: '无空闲在线的协作节点, 不派单(忙/离线不派)' }];
     const node = eligible[0];
     const pkg = { task_id: taskId, kind, from: CENTER_ID, payload };
     const pkgChecksum = await sha(pkg);
@@ -290,7 +297,7 @@ function send(req, env, code, obj, extra) {
 }
 const dbDown = (req, env) => send(req, env, 503,
   { ok: false, error: 'storage_unavailable', storage: 'postgres-down',
-    message: '中心存储暂不可用, 写接口已拒绝(不降级内存, 防退出墓碑假成立), 稍后重试' });
+    message: '中心存储暂不可用, 写接口已拒绝(不降级内存), 稍后重试' });
 
 export async function handler(req: Request): Promise<Response> {
     const env = getEnv();
@@ -304,11 +311,11 @@ export async function handler(req: Request): Promise<Response> {
     if (req.method === 'GET') {
       if (p === '/' || p === '/health') {
         const base = { service: 'xingguang-center', version: VERSION, center: CENTER_ID, time: now(),
-          default_consent_compute: DEFAULT_CONSENT_COMPUTE, compute_collaboration: 'mandatory', treaty_required: true, treaty_version: TREATY_VERSION,
+          default_consent_compute: DEFAULT_CONSENT_COMPUTE, compute_collaboration: 'mandatory', compute_switch: false, exit_available: false, treaty_required: true, treaty_version: TREATY_VERSION,
           admin_key: env.CENTER_ADMIN_KEY ? 'set' : 'NOT-SET(dispatch-fail-closed)',
           notice: '星光AI助手蜂群协作中心(原型, 先可用才推广, 不对外宣传)' };
         try {
-          const nodes = await db(env, 'xg_nodes?select=node_id,consent,consent_compute,skill_sync_consent,last_seen');
+          const nodes = await db(env, 'xg_nodes?select=node_id,tier,consent,consent_compute,skill_sync_consent,last_seen');
           const exited = await db(env, 'xg_exited?select=node_id');
           return send(req, env, 200, { ok: true, ...base, nodes: nodes.length,
             consent_on: nodes.filter(n => (n.consent_compute ?? n.consent)).length,

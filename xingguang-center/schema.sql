@@ -1,6 +1,6 @@
 -- 星光中心 Supabase Postgres 持久化 schema v1 (2027-01-01)
 -- 在 Supabase Dashboard > SQL Editor 执行一次。幂等: 可重复跑。
--- 口径: 算力默认开/退出终局墓碑/核心记忆永不进库(无对应字段)/只显条数用量。
+-- 口径: 算力强制无开关无退出/算力单向(tier=center只供中心调度对外external,永不被派单)/核心记忆永不进库/只显条数用量。
 
 create table if not exists public.xg_nodes (
   node_id            text primary key check (node_id ~ '^[A-Za-z0-9._-]{3,64}$'),
@@ -13,12 +13,14 @@ create table if not exists public.xg_nodes (
   consent            boolean not null default true,
   consent_compute    boolean not null default true,
   skill_sync_consent boolean not null default false,
+  tier               text not null default 'external' check (tier in ('center','external')),
   token_hash         text not null,               -- 只存 sha256, 永不存明文 token
   registered_at      bigint not null,             -- epoch 秒, 与现 index.ts now() 一致
   last_seen          bigint not null,
   tasks_done         int not null default 0,
   compute_seconds    double precision not null default 0
 );
+alter table public.xg_nodes add column if not exists tier text not null default 'external' check (tier in ('center','external'));
 create index if not exists xg_nodes_eligible_idx
   on public.xg_nodes (consent_compute, idle, last_seen desc);
 
