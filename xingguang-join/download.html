@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星光节点包下载 v2.40</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;line-height:1.7;color:#111}code{word-break:break-all;background:#f3f4f6;padding:2px 6px;border-radius:4px}button{font-size:17px;padding:12px 28px;border:0;border-radius:10px;background:#111;color:#fff;cursor:pointer}#st{color:#555}</style>
+</head>
+<body>
+<h1>星光节点包 v2.40</h1>
+<p>文件：<code>xingguang-node-v240.zip</code>（815,859 字节）</p>
+<p>SHA256：<code>cb8c5d176c050dfc8a2907cf05c16f5c0ae441a6b901ea29f5727a84807dff86</code></p>
+<p><button id="dl">下载 zip</button></p>
+<p id="st">页面打开后自动开始下载；如未开始，点上面的按钮。</p>
+<p>下载后请核对 SHA256 与上面一致再解压使用。原始数据文件：<a href="xingguang-node-v240.zip.b64">xingguang-node-v240.zip.b64</a>（base64 文本，解码即 zip）。</p>
+<script>
+var EXPECTED="cb8c5d176c050dfc8a2907cf05c16f5c0ae441a6b901ea29f5727a84807dff86";
+var st=document.getElementById("st");
+async function go(){
+  try{
+    st.textContent="正在拉取数据…";
+    var r=await fetch("xingguang-node-v240.zip.b64");
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    var b64=(await r.text()).replace(/\s+/g,"");
+    var bin=atob(b64), bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    st.textContent="已解码 "+bytes.length+" 字节，正在校验 SHA256…";
+    var h=await crypto.subtle.digest("SHA-256",bytes);
+    var hex=[].map.call(new Uint8Array(h),function(b){return b.toString(16).padStart(2,"0")}).join("");
+    if(hex!==EXPECTED){st.textContent="校验不一致，已停止下载。实际："+hex;return;}
+    var url=URL.createObjectURL(new Blob([bytes],{type:"application/zip"}));
+    var a=document.createElement("a");a.href=url;a.download="xingguang-node-v240.zip";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)},4000);
+    st.textContent="校验通过（SHA256 一致），下载已开始。";
+  }catch(e){st.textContent="下载失败："+e.message+"，请点按钮重试。";}
+}
+document.getElementById("dl").onclick=go;
+go();
+</script>
+</body>
+</html>
