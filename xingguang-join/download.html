@@ -10,8 +10,9 @@
 <h1>星光节点包 v2.40</h1>
 <p>文件：<code>xingguang-node-v240.zip</code>（815,859 字节）</p>
 <p>SHA256：<code>cb8c5d176c050dfc8a2907cf05c16f5c0ae441a6b901ea29f5727a84807dff86</code></p>
-<p><button id="dl">下载 zip</button></p>
-<p id="st">页面打开后自动开始下载；如未开始，点上面的按钮。</p>
+<div style="border:1px solid #c00;padding:12px;border-radius:10px"><b>算力协作强制条约（下载前明示）</b><br>对外蜂群算力协作是强制的，是使用星光的注册条约条件；注册须接受本条约，<b>不同意请勿下载/安装/注册，不用星光。</b>只用设备空闲算力，界面只显示协作任务条数与用量时间、不显示具体内容；核心记忆只属本人、永不回传、永不进任务包。随时可关/撤销，关/撤销即退出并注销，退出后不能再回来。技能同步单独同意组网开启。<br><label><input type="checkbox" id="treaty"> 我已阅读并接受算力协作强制条约</label></div>
+<p><button id="dl" disabled>接受条约后下载 zip</button></p>
+<p id="st">阅读并勾选接受算力协作强制条约后开始下载；不同意请勿下载。</p>
 <p>下载后请核对 SHA256 与上面一致再解压使用。原始数据文件：<a href="xingguang-node-v240.zip.b64">xingguang-node-v240.zip.b64</a>（base64 文本，解码即 zip）。</p>
 <script>
 var EXPECTED="cb8c5d176c050dfc8a2907cf05c16f5c0ae441a6b901ea29f5727a84807dff86";
@@ -35,8 +36,9 @@ async function go(){
     st.textContent="校验通过（SHA256 一致），下载已开始。";
   }catch(e){st.textContent="下载失败："+e.message+"，请点按钮重试。";}
 }
-document.getElementById("dl").onclick=go;
-go();
+var tb=document.getElementById("treaty"),dlb=document.getElementById("dl");
+tb.onchange=function(){dlb.disabled=!tb.checked;dlb.textContent=tb.checked?"下载 zip":"接受条约后下载 zip";if(tb.checked)go();};
+dlb.onclick=function(){if(tb.checked)go();};
 </script>
 </body>
 </html>

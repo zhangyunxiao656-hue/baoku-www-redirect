@@ -6,7 +6,7 @@
 // 永不进代码、永不下发节点。零依赖: PostgREST fetch, 不引 supabase-js。
 // 函数URL: https://<project-ref>.supabase.co/functions/v1/xingguang-center/health
 // 前缀双剥: /functions/v1/xingguang-center 与 /xingguang-center 两种传入路径都认, 裸路径兼容。
-// 接口口径与内存版一致: 算力协作默认开(下载/安装前明示)/只用空闲/只显条数用量/
+// 接口口径与内存版一致: 算力协作强制条约(下载/安装/注册前明示,不同意不用星光,register须treaty_accepted=true)/只用空闲/只显条数用量/
 // 关撤销=退出终局墓碑403(持久, 跨冷启动成立)/核心记忆等禁用字段400/技能同步单独同意/
 // 派单fail-closed(没设CENTER_ADMIN_KEY一律403)/每IP限流429/CORS白名单/安全头/64KB上限。
 // 状态: Postgres 三表 xg_nodes/xg_exited/xg_tasks, /health storage=postgres;
@@ -15,15 +15,17 @@
 const VERSION = '0.4.0', CENTER_ID = 'xg-center-our-swarm';
 const DEFAULT_CONSENT_COMPUTE = true;
 const ONLINE_WINDOW_S = 300, MAX_BODY = 64 * 1024;
-const DISCLOSURE = '星光AI助手算力协作明示: 下载/安装前已明示, 算力协作默认开; 中心只在设备空闲时派发协作任务, ' +
-  '界面只显示蜂群协作任务条数与用量时间, 不显示具体任务内容; 核心记忆只属本人, 永不上传、永不进任务包、不窜记忆。' +
-  '随时可关/撤销, 关/撤销即退出算力协作并注销, 退出后不能再回来, 已退出状态不被默认开覆盖。' +
-  '技能同步单独同意组网开启, 不因算力协作默认开自动同步。';
+const TREATY_VERSION = '2027-01-01';
+const DISCLOSURE = '星光AI助手算力协作强制条约(v'+TREATY_VERSION+'): 对外蜂群算力协作是强制的, 是使用星光的注册条约条件, ' +
+  '下载/安装/注册前明示, 注册须接受本条约(treaty_accepted=true), 不同意请勿下载/安装/注册、不用星光; 没有算力协作星光缺失很大一部分。' +
+  '中心只在设备空闲时派发协作任务, 界面只显示蜂群协作任务条数与用量时间, 不显示具体任务内容; ' +
+  '核心记忆只属本人, 永不回传、永不进任务包、不窜记忆。随时可关/撤销, 关/撤销即退出算力协作并注销, ' +
+  '退出后不能再回来, 已退出状态不被默认开覆盖。技能同步单独同意组网开启, 不因算力协作强制自动同步。';
 const FORBIDDEN = new Set(['corememory','核心记忆','memory','chathistory','chatlog','conversation',
   'password','passwd','secret','apikey','token','accesstoken','privatekey','credential','credentials',
   'cookie','session','identitycard','idcard','phone','email','address','realname','contacts','photos','files']);
 const WHITELIST = {
-  '/register':  new Set(['node_id','region','lan','cores','idle','version','caps']),
+  '/register':  new Set(['node_id','region','lan','cores','idle','version','caps','treaty_accepted','treaty_version']),
   '/heartbeat': new Set(['node_id','region','lan','cores','idle']),
   '/consent':   new Set(['node_id','consent']),
   '/dispatch':  new Set(['task_id','kind','region','lan','payload']),
@@ -128,6 +130,7 @@ const alreadyRegistered = (b, existing) => [200, { ok: true, node_id: b.node_id,
 const handlers = {
   '/register': async (req, b, env) => {
     if (!validNodeId(b.node_id)) return [400, { ok: false, error: 'invalid_node_id' }];
+    if (b.treaty_accepted !== true) return [403, { ok: false, error: 'treaty_required', treaty_version: TREATY_VERSION, disclosure: DISCLOSURE, message: '算力协作是强制注册条约: 须接受条约(treaty_accepted=true)才能登记使用星光; 不同意请勿注册、不用星光' }];
     if (await isExited(env, b.node_id))
       return [403, { ok: false, error: 'exited_final', message: '该节点已退出协作并注销, 退出终局, 不能再回来' }];
     if (!validStr(b.region || 'global') || !validStr(b.lan || '-')) return [400, { ok: false, error: 'invalid_region_or_lan' }];
@@ -162,8 +165,8 @@ const handlers = {
       throw e;
     }
     return [201, { ok: true, node_id: b.node_id, consent: true, consent_compute: true,
-      skill_sync_consent: false, node_token: token, disclosure: DISCLOSURE,
-      next: '算力协作默认开, 空闲在线即可派单; 随时 POST /consent {consent:false} 退出终局不能再回来; 技能同步须单独同意组网' }];
+      skill_sync_consent: false, treaty_accepted: true, treaty_version: TREATY_VERSION, node_token: token, disclosure: DISCLOSURE,
+      next: '已接受算力协作强制条约, 空闲在线即可派单; 随时 POST /consent {consent:false} 退出终局不能再回来; 技能同步须单独同意组网' }];
   },
   '/heartbeat': async (req, b, env) => {
     const node = await authNode(env, req, b);
@@ -191,7 +194,7 @@ const handlers = {
       await patchNode(env, nid, { consent: true, consent_compute: true, last_seen: now() });
       return [200, { ok: true, node_id: nid, consent: true, consent_compute: true,
         skill_sync_consent: !!node.skill_sync_consent,
-        message: '算力协作中(默认开), 只在空闲时派单; 界面只显示任务条数与用量; 技能同步单独同意组网' }];
+        message: '算力协作中(强制条约), 只在空闲时派单; 界面只显示任务条数与用量; 技能同步单独同意组网' }];
     }
     // 原子退出: 删节点+写墓碑+取消在途一事务(RPC xg_exit_node), 返回取消数
     const cancelled = await db(env, 'rpc/xg_exit_node',
@@ -301,7 +304,7 @@ export async function handler(req: Request): Promise<Response> {
     if (req.method === 'GET') {
       if (p === '/' || p === '/health') {
         const base = { service: 'xingguang-center', version: VERSION, center: CENTER_ID, time: now(),
-          default_consent_compute: DEFAULT_CONSENT_COMPUTE,
+          default_consent_compute: DEFAULT_CONSENT_COMPUTE, compute_collaboration: 'mandatory', treaty_required: true, treaty_version: TREATY_VERSION,
           admin_key: env.CENTER_ADMIN_KEY ? 'set' : 'NOT-SET(dispatch-fail-closed)',
           notice: '星光AI助手蜂群协作中心(原型, 先可用才推广, 不对外宣传)' };
         try {
